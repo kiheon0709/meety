@@ -1,0 +1,165 @@
+{
+ "title": "회의 10 — 입구 다시",
+ "participants": [
+  "기헌",
+  "준영",
+  "태은",
+  "지호"
+ ],
+ "participation": 5,
+ "at": 8,
+ "acts": [
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 1,
+    "t0": 1,
+    "t1": 2,
+    "text": "입구는 웹을 먼저 만들어야 해요. 그래야 다들 바로 써 보죠.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 2,
+    "t0": 2,
+    "t1": 3,
+    "text": "근데 입구는 봇을 먼저 만드는 게 낫지 않아요? 다들 디스코드에 있잖아요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 3,
+    "t0": 3,
+    "t1": 4,
+    "text": "아니 입구는 웹을 먼저 해야 사람들이 기록을 제대로 봐요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 4,
+    "t0": 4,
+    "t1": 5,
+    "text": "그래도 입구는 봇이 먼저죠. 알림이 와야 들어오니까요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 5,
+    "t0": 5,
+    "t1": 6,
+    "text": "둘 다 미루고 메일 알림부터 하면 안 될까요?",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "show",
+    "actionId": "f7a461db-8d09-4f96-8ae5-b3d40b7358ed",
+    "canvas": {
+     "kind": "compare",
+     "title": "입구",
+     "aLabel": "기헌",
+     "bLabel": "준영",
+     "rows": [
+      {
+       "label": "입장",
+       "a": "웹을 먼저",
+       "b": "봇을 먼저"
+      },
+      {
+       "label": "다른 의견",
+       "a": "둘 다 미루고 메일 알림부터",
+       "b": ""
+      }
+     ]
+    },
+    "ttlMs": 120000
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "show",
+    "actionId": "f7a461db-8d09-4f96-8ae5-b3d40b7358ed-table",
+    "canvas": {
+     "kind": "table",
+     "title": "입구 기준표",
+     "columns": [
+      "만드는 시간",
+      "쓰는 사람",
+      "알림"
+     ],
+     "rows": [
+      {
+       "label": "기헌 안",
+       "cells": [
+        "?",
+        "다들 바로 써 봄",
+        "?"
+       ]
+      },
+      {
+       "label": "준영 안",
+       "cells": [
+        "?",
+        "디스코드에 있음",
+        "알림이 옴"
+       ]
+      }
+     ]
+    },
+    "ttlMs": 120000
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "prepare",
+    "actionId": "f7a461db-8d09-4f96-8ae5-b3d40b7358ed",
+    "kind": "structure",
+    "sentences": [
+     "두 입장을 한 줄씩 정리해 볼까요?",
+     "그리고 \"둘 다 미루고 메일 알림부터\"라는 의견도 나왔었어요."
+    ]
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "hand_raise",
+    "actionId": "f7a461db-8d09-4f96-8ae5-b3d40b7358ed",
+    "kind": "structure",
+    "preview": "두 입장을 한 줄씩 정리해 볼까요?",
+    "evidence": [
+     {
+      "label": "지금 회의 — 준영",
+      "quote": "근데 입구는 봇을 먼저 만드는 게 낫지 않아요? 다들 디스코드에 있잖아요."
+     },
+     {
+      "label": "지금 회의 — 기헌",
+      "quote": "아니 입구는 웹을 먼저 해야 사람들이 기록을 제대로 봐요."
+     },
+     {
+      "label": "지금 회의 — 준영",
+      "quote": "그래도 입구는 봇이 먼저죠. 알림이 와야 들어오니까요."
+     }
+    ]
+   }
+  }
+ ],
+ "note": "손으로 만든 가짜 이벤트: 두뇌 7832913(갈등 구조 소수 의견, 기준표)의 꼴. 두뇌 브랜치가 통합에 들어오면 role-screen 시험으로 다시 적는다"
+}

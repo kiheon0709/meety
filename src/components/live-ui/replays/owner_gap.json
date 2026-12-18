@@ -1,0 +1,177 @@
+{
+ "title": "회의 7 — 리허설",
+ "participants": [
+  "기헌",
+  "준영",
+  "태은",
+  "지호"
+ ],
+ "participation": 5,
+ "at": 7,
+ "acts": [
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 1,
+    "t0": 1,
+    "t1": 2,
+    "text": "오늘은 리허설 날짜부터 정하자.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 2,
+    "t0": 2,
+    "t1": 3,
+    "text": "리허설은 토요일 오후 세 시에 한 번 하죠.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 3,
+    "t0": 3,
+    "t1": 4,
+    "text": "좋아요, 그렇게 해요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "change_card",
+    "cardId": "card_3f28b52c",
+    "title": "리허설",
+    "to": "토요일 오후 세 시",
+    "evidence": [
+     {
+      "label": "지금 회의 — 기헌",
+      "quote": "오늘은 리허설 날짜부터 정하자."
+     },
+     {
+      "label": "지금 회의 — 준영",
+      "quote": "좋아요, 그렇게 해요."
+     }
+    ]
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 4,
+    "t0": 4,
+    "t1": 5,
+    "text": "그럼 다음은 발표 자료 얘기해요.",
+    "speaker": "지호"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "queued",
+    "actionId": "fccd81aa-71f6-4978-9f45-7548cedf858d",
+    "kind": "owner_gap",
+    "preview": "방금 정한 리허설 건은 누가 맡을까요?",
+    "why": "정한 일에 담당이 아직 없어요",
+    "evidence": [
+     {
+      "label": "오늘 정함 — 리허설",
+      "quote": "토요일 오후 세 시"
+     }
+    ]
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "prepare",
+    "actionId": "fccd81aa-71f6-4978-9f45-7548cedf858d",
+    "kind": "owner_gap",
+    "sentences": [
+     "방금 정한 리허설 건은 누가 맡을까요?"
+    ]
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "speak",
+    "actionId": "fccd81aa-71f6-4978-9f45-7548cedf858d",
+    "kind": "owner_gap",
+    "text": "방금 정한 리허설 건은 누가 맡을까요?",
+    "sentences": [
+     "방금 정한 리허설 건은 누가 맡을까요?"
+    ],
+    "evidence": [
+     {
+      "label": "오늘 정함 — 리허설",
+      "quote": "토요일 오후 세 시"
+     }
+    ],
+    "leadMs": 1200
+   }
+  },
+  {
+   "src": "ui",
+   "type": "sentence",
+   "actionId": "fccd81aa-71f6-4978-9f45-7548cedf858d",
+   "index": 0
+  },
+  {
+   "src": "ui",
+   "type": "spoken",
+   "actionId": "fccd81aa-71f6-4978-9f45-7548cedf858d"
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 5,
+    "t0": 5,
+    "t1": 6,
+    "text": "발표 첫 장은 문제 정의로 가죠.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 6,
+    "t0": 6,
+    "t1": 7,
+    "text": "오케이, 오늘은 여기까지.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "checklist",
+    "items": [
+     {
+      "agenda": "리허설",
+      "expected": "날짜",
+      "status": "open",
+      "evidence": []
+     },
+     {
+      "agenda": "리허설",
+      "expected": "담당자",
+      "status": "open",
+      "evidence": []
+     }
+    ],
+    "final": true,
+    "sessionId": "se_4furfzfy"
+   }
+  }
+ ]
+}

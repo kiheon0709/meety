@@ -10,7 +10,7 @@
 - roles: research
 - agenda:
   1. 제출 — expected: []
-- docIds: [current-plan]
+- docIds: [meety-plan]
 
 ## 대본
 

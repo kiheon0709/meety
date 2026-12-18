@@ -1,0 +1,93 @@
+{
+ "title": "회의 8 — 제출 일정",
+ "participants": [
+  "기헌",
+  "준영",
+  "태은",
+  "지호"
+ ],
+ "participation": 5,
+ "at": 3,
+ "acts": [
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 1,
+    "t0": 1,
+    "t1": 2,
+    "text": "오늘은 제출 일정 얘기하자.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 2,
+    "t0": 2,
+    "t1": 3,
+    "text": "근데 대회 마감이 언제였지?",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 3,
+    "t0": 3,
+    "t1": 4,
+    "text": "음, 저도 기억이 잘 안 나네요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "show",
+    "actionId": "80f59792-55c9-42f2-a14b-81428729737c",
+    "canvas": {
+     "kind": "text",
+     "title": "근데 대회 마감이 언제였지?",
+     "lines": [
+      "11월 2일이 마감이에요.",
+      "출처: 팀 기획 메모 — 첫머리"
+     ]
+    },
+    "ttlMs": 60000
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 4,
+    "t0": 4,
+    "t1": 5,
+    "text": "그럼 영상부터 이번 주 안에 찍어요.",
+    "speaker": "지호"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 5,
+    "t0": 5,
+    "t1": 6,
+    "text": "오케이, 오늘은 여기까지.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "checklist",
+    "items": [],
+    "final": true,
+    "sessionId": "se_b8myqchc"
+   }
+  }
+ ]
+}

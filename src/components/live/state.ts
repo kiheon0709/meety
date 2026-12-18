@@ -2,6 +2,7 @@
 // 목업 재생과 실제 연결이 같은 reducer를 쓴다. 판단은 하지 않는다 (두뇌 몫).
 import type { ActionKind, AgentEvent, AgendaItem, CanvasSpec, ChecklistItem, Evidence, Intensity, ModelRole, RoleKind, StartMeetingReq, VoiceEvent } from "@/lib/live/contract";
 import { checkCanvas } from "@/components/meety/canvas";
+import { leftText, teamLimitLine, type TimeLeftEvent } from "@/lib/live/time-limit";
 
 // 계약에 아직 없는 두뇌 이벤트를 화면이 먼저 받는 자리. draft: 말 끝나기 전 partial로 미리 판단한 것 (brain-design §2-7,
 // 두뇌 meeting.ts DraftEvent와 같은 꼴 — 계약에 들어가면 여기서 지운다)
@@ -11,7 +12,7 @@ export type DraftEvent = { type: "draft"; uttId: number; kind: RoleKind; state: 
 export type ThinkKind = "idea" | "gap" | "todo" | "research" | "question";
 export type ThinkEvent = { type: "think"; kind: ThinkKind; text: string; why?: string };
 export type BackchannelEvent = { type: "backchannel"; text: string };
-export type AgentEventX = AgentEvent | DraftEvent | ThinkEvent | BackchannelEvent;
+export type AgentEventX = AgentEvent | DraftEvent | ThinkEvent | BackchannelEvent | TimeLeftEvent;
 
 export type MeetingSetup = StartMeetingReq & { spaceName?: string; controlToken?: string };
 
@@ -97,6 +98,7 @@ export interface LiveState {
   draft?: { uttId: number; why?: string }; // 두뇌가 말 끝나기 전에 "어긋나 보인다"고 미리 생각 중 — 마스코트만 살짝 반응
   think?: { n: number; kind: ThinkKind; text: string; why?: string }; // 미티가 떠올린 것 (말하기 전 메모). n: 새로 떠올릴 때마다 +1
   nods: number; // 맞장구 횟수 — 바뀔 때마다 마스코트가 고개를 끄덕인다
+  endsAt?: number; // 회의 시간 한도로 끝나는 때 (두뇌 time_left, 서버 시계 ms)
 }
 
 export type LiveAction =
@@ -177,6 +179,9 @@ export function reduce(s: LiveState, a: LiveAction): LiveState {
       case "enroll_error":
         return { ...s, enrolled: { ...s.enrolled, [ev.name]: { ok: false, message: ev.message } } };
     }
+    // 임시 화자("화자 1")에 이름이 붙음 (음성 서버 speaker_named, 계약 밖 확장): 받아쓰기 칸의 앞 말도 그 이름으로
+    const named = ev as unknown as { type: string; temp?: string; name?: string };
+    if (named.type === "speaker_named" && named.temp && named.name) return { ...s, lines: s.lines.map((l) => (l.speaker === named.temp ? { ...l, speaker: named.name } : l)) };
     return s;
   }
   if (a.src === "agent") {
@@ -260,6 +265,8 @@ export function reduce(s: LiveState, a: LiveAction): LiveState {
         return { ...s, latency: { ...s.latency, [ev.role]: ev.firstTokenMs ?? ev.ms } };
       case "status":
         return ev.state === "ok" ? s : { ...s, toast: toast(`미티: ${ev.message}`, "warn") };
+      case "time_left":
+        return { ...s, endsAt: ev.endsAt, toast: toast(`베타 시간이 ${leftText(ev.seconds)} 남았어요. 시간이 되면 회의를 끝내고 정리해요.${ev.teamMin ? ` ${teamLimitLine(ev.teamMin)}.` : ""}`, "warn") };
     }
     // 모르는 두뇌 이벤트는 무시한다 (여기서 떨어지면 아래 switch가 undefined를 돌려 화면이 죽었다)
     return s;

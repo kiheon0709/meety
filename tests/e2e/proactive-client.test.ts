@@ -1,12 +1,12 @@
 // 능동형 미티 화면 클라이언트: 맞장구는 줄과 따로 짧게(말하는 중이면 안 냄), 여는 말도 "말하는 중"으로
 import { describe, expect, it } from "vitest";
-import { LiveClient, silentAudio } from "../../src/components/live/client";
+import { BLIP_MIN_MS, LiveClient, silentAudio } from "../../src/components/live/client";
 import type { AgentEvent } from "../../src/lib/live/contract";
 import type { AgentEventX, LiveAction } from "../../src/components/live/state";
 
-// 0.1초짜리 wav
-const wav = () => {
-  const b = Buffer.alloc(44 + 3200);
+// sec초짜리 wav (기본 0.1초)
+const wav = (sec = 0.1) => {
+  const b = Buffer.alloc(44 + Math.round(32000 * sec));
   b.write("RIFF", 0);
   b.write("WAVEfmt ", 8);
   b.writeUInt32LE(32000, 28);
@@ -14,9 +14,9 @@ const wav = () => {
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const speak = (actionId: string): AgentEvent => ({ type: "speak", actionId, kind: "answer", text: "말", sentences: ["말"], evidence: [] });
-const bc = (text = "네"): AgentEventX => ({ type: "backchannel", text });
+const bc = (text = "네", kind?: string): AgentEventX => ({ type: "backchannel", text, ...(kind ? { kind } : {}) }) as AgentEventX;
 
-function make() {
+function make(secs: Record<string, number> = {}) {
   const log: { kind: string; data?: unknown }[] = [];
   const acts: LiveAction[] = [];
   const tts: { text: string; on: boolean }[] = [];
@@ -29,8 +29,9 @@ function make() {
     audio: silentAudio,
     fetch: (async (u: RequestInfo | URL, init?: RequestInit) => {
       if (String(u).endsWith("/tts")) {
-        tts.push({ text: JSON.parse(String(init?.body)).text, on: true });
-        return wav();
+        const text = JSON.parse(String(init?.body)).text;
+        tts.push({ text, on: true });
+        return wav(secs[text]);
       }
       return Response.json({});
     }) as typeof fetch,
@@ -71,6 +72,53 @@ describe("맞장구", () => {
     await sleep(400);
     const order = log.filter((l) => l.kind === "backchannel" || l.kind === "first_sound").map((l) => l.kind);
     expect(order).toEqual(["backchannel", "first_sound"]);
+  });
+});
+
+describe("생각 소리 끝 자르기 (6차)", () => {
+  const at = (log: { kind: string; at?: number }[], kind: string) => log.find((l) => l.kind === kind)?.at;
+  const timed = (secs: Record<string, number>) => {
+    const m = make(secs);
+    const t0 = Date.now();
+    const log: { kind: string; at: number }[] = [];
+    const orig = m.log.push.bind(m.log);
+    m.log.push = (...xs) => {
+      for (const x of xs) log.push({ kind: x.kind, at: Date.now() - t0 });
+      return orig(...xs);
+    };
+    return { ...m, timeline: log };
+  };
+
+  it("대답 소리가 준비되면 긴 '음…'은 BLIP_MIN_MS 뒤에 끊고 바로 대답한다", async () => {
+    const { c, timeline } = timed({ "음…": 1.0 });
+    c.onAgent(bc("음…", "think"));
+    await sleep(30);
+    c.onAgent(speak("a"));
+    await sleep(700);
+    const first = at(timeline, "first_sound");
+    expect(timeline.some((l) => l.kind === "blip_cut")).toBe(true);
+    expect(first).toBeGreaterThanOrEqual(BLIP_MIN_MS);
+    expect(first).toBeLessThan(BLIP_MIN_MS + 200); // 1초짜리 맞장구가 다 끝나길(1000ms) 기다리지 않았다
+  });
+
+  it("생각 소리가 아닌 맞장구(맞아요)는 길어도 안 자르고, 먼저 꺼내는 말은 그 뒤에 (역할 점검)", async () => {
+    const { c, timeline } = timed({ 맞아요: 0.6 });
+    c.onAgent(bc("맞아요", "agree"));
+    await sleep(30);
+    c.onAgent(speak("a"));
+    await sleep(900);
+    expect(timeline.some((l) => l.kind === "blip_cut")).toBe(false);
+    expect(at(timeline, "first_sound")).toBeGreaterThanOrEqual(580); // 0.6초 맞장구가 다 끝난 뒤
+  });
+
+  it("짧은 맞장구는 끝까지 낸다 (자르지 않음)", async () => {
+    const { c, timeline } = timed({});
+    c.onAgent(bc("네"));
+    await sleep(5);
+    c.onAgent(speak("a"));
+    await sleep(400);
+    expect(timeline.some((l) => l.kind === "blip_cut")).toBe(false);
+    expect(timeline.filter((l) => l.kind === "backchannel" || l.kind === "first_sound").map((l) => l.kind)).toEqual(["backchannel", "first_sound"]);
   });
 });
 

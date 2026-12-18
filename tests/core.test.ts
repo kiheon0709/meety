@@ -164,3 +164,44 @@ describe("브리핑 낡음 표시", () => {
     expect(hasContext(sp.id)).toBe(true);
   });
 });
+
+describe("회의 끝 검수 모델 고르기 (11/10)", () => {
+  it("기본은 라우팅 표의 post_verify 줄(11/10 저녁부터 Sonnet), MEETY_POST_VERIFY_MODEL에 줄 이름이면 그 줄, 모델 id면 그 모델", async () => {
+    const { postVerifyModel } = await import("../src/lib/agent");
+    const saved = process.env.MEETY_POST_VERIFY_MODEL;
+    try {
+      delete process.env.MEETY_POST_VERIFY_MODEL;
+      expect(postVerifyModel()).toEqual({ route: "post_verify" });
+      process.env.MEETY_POST_VERIFY_MODEL = "claude-sonnet-5-5";
+      expect(postVerifyModel()).toBe("claude-sonnet-5-5");
+      process.env.MEETY_POST_VERIFY_MODEL = "summarize";
+      expect(postVerifyModel()).toEqual({ route: "summarize" });
+      process.env.MEETY_POST_VERIFY_MODEL = "or:deepseek-v4.1-flash";
+      expect(postVerifyModel()).toBe("or:deepseek-v4.1-flash");
+    } finally {
+      if (saved === undefined) delete process.env.MEETY_POST_VERIFY_MODEL;
+      else process.env.MEETY_POST_VERIFY_MODEL = saved;
+    }
+  });
+});
+
+describe("회의 뒤 정리 환경변수: 새 이름 MEETY_*, 옛 이름 GALPI_*도 (11/10)", () => {
+  it("길잡이 끄기는 MEETY_LIVE_HINTS=0이나 GALPI_LIVE_HINTS=0", async () => {
+    const { liveHintsOff } = await import("../src/lib/live/record");
+    const saved = { m: process.env.MEETY_LIVE_HINTS, g: process.env.GALPI_LIVE_HINTS };
+    try {
+      delete process.env.MEETY_LIVE_HINTS;
+      delete process.env.GALPI_LIVE_HINTS;
+      expect(liveHintsOff()).toBe(false);
+      process.env.GALPI_LIVE_HINTS = "0";
+      expect(liveHintsOff()).toBe(true);
+      process.env.MEETY_LIVE_HINTS = "1"; // 새 이름이 먼저
+      expect(liveHintsOff()).toBe(false);
+    } finally {
+      for (const [k, v] of [["MEETY_LIVE_HINTS", saved.m], ["GALPI_LIVE_HINTS", saved.g]] as const) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+});

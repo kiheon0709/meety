@@ -24,7 +24,12 @@ async function getJson(connector: Connector, url: string, fetchImpl?: FetchLike)
 // MCP 서버 주소 → 그 서버를 지키는 인가 서버 (주소는 전부 같은 커넥터의 허용 호스트여야 한다)
 export async function discover(connector: Connector, mcpUrl: string, fetchImpl?: FetchLike): Promise<AuthServer & { resource: string }> {
   const mcp = checkUrl(connector, mcpUrl);
-  const prm = await getJson(connector, `${mcp.origin}/.well-known/oauth-protected-resource`, fetchImpl);
+  // RFC 9728 §3.1: 경로가 있는 서버(…/mcp)는 /.well-known/oauth-protected-resource/mcp가 먼저다 (진짜 노션은 resource가 …/mcp로 온다).
+  // 없으면 원점의 것으로
+  const path = mcp.pathname.replace(/\/$/, "");
+  const prm = path
+    ? await getJson(connector, `${mcp.origin}/.well-known/oauth-protected-resource${path}`, fetchImpl).catch(() => getJson(connector, `${mcp.origin}/.well-known/oauth-protected-resource`, fetchImpl))
+    : await getJson(connector, `${mcp.origin}/.well-known/oauth-protected-resource`, fetchImpl);
   const servers = prm.authorization_servers;
   if (!Array.isArray(servers) || typeof servers[0] !== "string") throw new OAuthError("인가 서버가 없어요");
   const asUrl = checkUrl(connector, servers[0]);

@@ -39,7 +39,7 @@ export default async function NewLivePage({ searchParams }: PageProps<"/live/new
   // 로그인 없이도 예시(공개) 스페이스로는 회의를 열 수 있다 (두뇌도 is_demo면 통과). 팀 실회의가 지금 이 스페이스다
   const user = await getUser();
   const demos = listDemoSpaces();
-  if (!user && demos.length === 0) redirect("/login?next=/live/new");
+  if (!user && demos.length === 0) redirect("/old/login?next=/live/new");
   const sp = await searchParams;
   const mine = user ? listSpacesForUser(user.id) : [];
   const spaces = [...mine, ...demos.filter((d) => !mine.some((m) => m.id === d.id))].map((s) => ({

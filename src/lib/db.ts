@@ -287,6 +287,13 @@ export function getDb(): Database.Database {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   const db = new Database(DB_PATH);
   db.pragma("journal_mode = WAL");
+  upgradeSchema(db);
+  globalThis.__ctxgitDb = db;
+  return db;
+}
+
+// 표 만들기와 옛 꼴 고치기. getDb와 Postgres 옮기기(src/server/migrate-sqlite.ts, 복사본에만)가 같이 쓴다
+export function upgradeSchema(db: Database.Database): void {
   db.pragma("foreign_keys = ON");
   // nodes 는 재생 가능한 투영이라, 옛 스키마(id 단독 PK)면 그냥 버리고 다시 만든다.
   const nodeCols = db.prepare(`PRAGMA table_info(nodes)`).all() as { name: string; pk: number }[];
@@ -300,8 +307,6 @@ export function getDb(): Database.Database {
   // 팀장 = 결정권자 (기헌 10/31). 결정권을 따로 켜고 끄던 칸은 남기되 팀장에 맞춘다 — 확인 방식 "팀장만"이 이 칸을 본다
   db.exec(`UPDATE members SET is_decider = CASE WHEN role = 'owner' THEN 1 ELSE 0 END WHERE is_decider != (role = 'owner')`);
   db.exec(`CREATE INDEX IF NOT EXISTS sources_doc ON sources(space_id, doc_id)`);
-  globalThis.__ctxgitDb = db;
-  return db;
 }
 
 export function newId(prefix: string): string {

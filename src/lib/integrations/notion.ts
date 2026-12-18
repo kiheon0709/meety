@@ -10,14 +10,30 @@ import { recordDoc } from "@/lib/ingest/sources";
 import type { Extractor } from "@/lib/ingest/extract";
 import { bindDoc, unbindDoc } from "@/lib/live/docs";
 import { APP_URL } from "@/lib/notify";
+import { MCP_CONNECTORS } from "./connectors";
 import { getConnection, putConnection, readSecret, removeConnection, setRoot, setStatus } from "./connections";
 import type { FetchLike } from "./http";
 import { callTool, McpAuthError } from "./mcp";
 import { beginAuth, discover, finishAuth, OAuthError, refresh, takePending, type TokenSet } from "./oauth";
 import { uploadsDir } from "./upload";
 
-export const NOTION_MCP_URL = process.env.NOTION_MCP_URL || "https://mcp.notion.com/mcp";
+export const NOTION_MCP_URL = MCP_CONNECTORS.notion.mcpUrl;
 export const NOTION_REDIRECT = `${APP_URL}/api/integrations/notion/callback`;
+
+// 노션 허락 화면의 앱 이름: 동적 등록(client_name "미티")으로는 "localhost"처럼 돌아올 주소의 호스트가 떴다(11/14).
+// 공개 https 서버에서는 이 설명서 주소를 client id로 쓸 수 있다(노션이 client_id_metadata_document_supported). 그때 무엇이 뜨는지는 [미확인]
+export const NOTION_CLIENT_METADATA_PATH = "/api/integrations/notion/client-metadata";
+export function notionClientMetadata() {
+  return {
+    client_id: `${APP_URL}${NOTION_CLIENT_METADATA_PATH}`,
+    client_name: "미티",
+    client_uri: APP_URL,
+    redirect_uris: [NOTION_REDIRECT],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
+}
 
 // S4와 맞춘 경계면 (knowledge-design.md §5-1)
 export interface RawItem {
@@ -94,7 +110,8 @@ export function disconnectNotion(spaceId: string): void {
 
 // ── 가져오기 ────────────────────────────────────────────
 
-// 노션 주소(notion.so·notion.site) 또는 페이지 id(32자리 16진수)만 받는다
+// 노션 주소(notion.so·notion.site·app.notion.com) 또는 페이지 id(32자리 16진수)만 받는다.
+// 진짜 노션 MCP는 주소를 https://app.notion.com/p/<id>?pvs=204 꼴로 준다 (11/14 확인)
 export function notionPageId(ref: string): string {
   const t = ref.trim();
   let hay = t;
@@ -105,7 +122,7 @@ export function notionPageId(ref: string): string {
     } catch {
       throw new NotionError("노션 주소가 아니에요");
     }
-    if (u.protocol !== "https:" || !/(^|\.)notion\.(so|site)$/i.test(u.hostname)) throw new NotionError("노션 주소가 아니에요");
+    if (u.protocol !== "https:" || !/(^|\.)notion\.(so|site|com)$/i.test(u.hostname)) throw new NotionError("노션 주소가 아니에요");
     hay = u.pathname;
   }
   const hex = hay.replace(/-/g, "").match(/[0-9a-f]{32}(?![0-9a-f])/gi);
@@ -113,14 +130,107 @@ export function notionPageId(ref: string): string {
   return hex[hex.length - 1].toLowerCase();
 }
 
-// notion-fetch 결과 글 → RawItem. 결과 모양이 서버 버전마다 조금씩 달라 넉넉하게 읽는다 [실물로 확인 필요]
+// 노션 MCP 도구 결과 글. 진짜 서버(11/14)는 JSON 하나를 글로 준다:
+//   notion-fetch  → {"metadata":{"type":"page"},"title","url","text":"…<page url=…><properties>…</properties><content>…</content></page>","page_last_edited_at"}
+//   notion-search → {"results":[{"id","title","url","type","highlight","timestamp","path"}],"type":"workspace_search"}
+// 예전 가짜 서버처럼 <page>…</page> 글만 오는 것도 받는다
+function asJson(text: string): Record<string, unknown> | null {
+  const t = text.trim();
+  if (!t.startsWith("{")) return null;
+  try {
+    return JSON.parse(t) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+const unescapeMd = (s: string) => s.replace(/\\([~*_`|[\]()#>+\-.!])/g, "$1");
+
+// notion-fetch 결과 글 → RawItem
 export function toRawItem(text: string, ref: string): RawItem {
   const id = notionPageId(ref);
-  const content = text.match(/<content>([\s\S]*?)<\/content>/)?.[1] ?? text;
-  const title = text.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? text.match(/<title>([^<]+)<\/title>/)?.[1] ?? content.match(/^#\s+(.+)$/m)?.[1] ?? "노션 페이지";
-  const url = text.match(/url="(https:\/\/[^"]+)"/)?.[1] ?? (/^https:/.test(ref) ? ref : `https://www.notion.so/${id}`);
-  const edited = text.match(/"last_edited_time"\s*:\s*"([^"]+)"/)?.[1] ?? new Date().toISOString();
-  return { connector: "notion", kind: "page", externalId: id, url, title: title.trim(), parentPath: [], lastEditedTime: edited, markdown: content.trim(), createdByMeety: /meety_node_id/.test(text) };
+  const j = asJson(text);
+  const body = str(j?.text) ?? text;
+  const content = unescapeMd(body.match(/<content>([\s\S]*?)<\/content>/)?.[1] ?? body);
+  const title = str(j?.title) ?? body.match(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? body.match(/<title>([^<]+)<\/title>/)?.[1] ?? content.match(/^#\s+(.+)$/m)?.[1] ?? "노션 페이지";
+  const url = cleanUrl(str(j?.url) ?? body.match(/<page url="(https:\/\/[^"]+)"/)?.[1] ?? (/^https:/.test(ref) ? ref : `https://www.notion.so/${id}`));
+  const edited = str(j?.page_last_edited_at) ?? body.match(/"last_edited_time"\s*:\s*"([^"]+)"/)?.[1] ?? new Date().toISOString();
+  const kind = str((j?.metadata as Record<string, unknown> | undefined)?.type);
+  return {
+    connector: "notion",
+    kind: kind === "database" || kind === "data_source" ? "db_row" : "page",
+    externalId: id,
+    url,
+    title: title.trim(),
+    parentPath: [],
+    lastEditedTime: edited,
+    markdown: content.trim(),
+    createdByMeety: /meety_node_id/.test(body),
+  };
+}
+
+// 주소 꼬리(?pvs=204)는 뗀다 — 같은 페이지가 다른 주소로 보이지 않게
+function cleanUrl(u: string): string {
+  try {
+    const x = new URL(u);
+    x.search = "";
+    x.hash = "";
+    return x.toString();
+  } catch {
+    return u;
+  }
+}
+
+export interface NotionLink {
+  id: string;
+  url: string;
+  title: string;
+}
+
+// 페이지 본문 안의 아래 페이지(<page url="…">제목</page>)와 데이터베이스(<database url="…">). 언급(<mention>)은 아래 페이지가 아니라 안 따라간다
+export function childPages(text: string): NotionLink[] {
+  const body = str(asJson(text)?.text) ?? text;
+  const content = body.match(/<content>([\s\S]*?)<\/content>/)?.[1] ?? body;
+  const out: NotionLink[] = [];
+  const seen = new Set<string>();
+  for (const m of content.matchAll(/<(page|database)\s+url="(https:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
+    let id: string;
+    try {
+      id = notionPageId(m[2]);
+    } catch {
+      continue;
+    }
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, url: cleanUrl(m[2]), title: unescapeMd(m[3].replace(/<[^>]+>/g, "").trim()).slice(0, 200) || "제목 없음" });
+  }
+  return out;
+}
+
+export interface NotionHit extends NotionLink {
+  path: string;
+  highlight: string;
+  edited: string | null;
+}
+
+// notion-search 결과 글 → 찾은 페이지 목록 (페이지만. 사람 찾기 결과는 뺀다)
+export function parseSearch(text: string): NotionHit[] {
+  const j = asJson(text);
+  const rs = Array.isArray(j?.results) ? (j.results as Record<string, unknown>[]) : [];
+  const out: NotionHit[] = [];
+  for (const r of rs) {
+    const url = str(r.url);
+    const type = str(r.type);
+    if (!url || (type && type !== "page" && type !== "database")) continue;
+    let id: string;
+    try {
+      id = notionPageId(str(r.id) ?? url);
+    } catch {
+      continue;
+    }
+    out.push({ id, url: cleanUrl(url), title: (str(r.title) ?? "제목 없음").slice(0, 200), path: (str(r.path) ?? "").slice(0, 300), highlight: (str(r.highlight) ?? "").replace(/\*\*/g, "").slice(0, 500), edited: str(r.timestamp) ?? null });
+  }
+  return out;
 }
 
 // RawItem → 사실. S4 ingestItem(spaceId, raw)가 생기면 여기 한 줄만 바꾼다.

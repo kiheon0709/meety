@@ -8,6 +8,7 @@
 - title: 발표 자료 논의
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: conflict
 - agenda:
   1. 발표 자료 — expected: []
 

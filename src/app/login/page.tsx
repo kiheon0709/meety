@@ -1,22 +1,15 @@
-import { redirect } from "next/navigation";
-import { getUser } from "@/lib/auth";
-import { AuthForm } from "@/components/AuthForm";
+import { Suspense } from "react";
+import { AuthScreen } from "@/components/app/AuthScreen";
+import { serverApi } from "@/lib/client-api/server";
 
-export const dynamic = "force-dynamic";
+export const metadata = { title: "로그인" };
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const sp = await searchParams;
-  const next = typeof sp?.next === "string" && sp.next.startsWith("/") ? sp.next : "/home";
-  if (await getUser()) redirect(next);
+// 메일 키가 있어 비밀번호 찾기를 쓸 수 있을 때만 "비밀번호를 잊었어요"를 보인다
+export default async function LoginPage() {
+  const p = await (await serverApi({ redirectOn401: false })).providers().catch(() => null);
   return (
-    <div className="mx-auto max-w-sm px-5 py-16">
-      <h1 className="fade-up text-[28px] font-bold tracking-[-0.03em] text-center">다시 오셨네요</h1>
-      <p className="fade-up text-[14px] text-ink-2 text-center mt-1 mb-6" style={{ "--i": 1 } as React.CSSProperties}>
-        팀의 맥락은 그대로 있어요.
-      </p>
-      <div className="fade-up" style={{ "--i": 2 } as React.CSSProperties}>
-        <AuthForm mode="login" next={next} />
-      </div>
-    </div>
+    <Suspense>
+      <AuthScreen mode="login" canReset={!!p?.passwordReset} />
+    </Suspense>
   );
 }

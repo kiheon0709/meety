@@ -17,7 +17,7 @@ export const GAP_MS: Record<Exclude<Intensity, "low">, number> = { high: 300, mi
 export type BargeVerdict = "member" | "other" | "unsure";
 export type VoiceEvent =
   | { type: "speech_start"; id: number; t: number }
-  | { type: "speech_end"; id: number; t0: number; t1: number }
+  | { type: "speech_end"; id: number; t0: number; t1: number; turn?: number } // turn: Smart Turn 확률 (11/13 추가분)
   // partial.stable (10/31 S2 제안 채택): text 앞에서 몇 글자가 "안정"인지 — 최근 partial 2개(약 0.8초)에서 바뀌지 않은 앞부분(띄어쓰기 포함 text 글자 수). 첫 partial은 0, 고쳐 쓰면 줄어든다.
   // 두뇌의 다이얼 높음(말 끝나기 전 미리 판단)은 text.slice(0, stable)만 믿는다. 실측(S2 10/31): final 글자의 45%가 평균 4.4초 먼저 안정, 편집 거리 4.9%. 없으면 0으로 본다.
   | { type: "partial"; id: number; text: string; stable?: number }
@@ -70,7 +70,10 @@ export interface StartMeetingReq {
   budget?: { voicePer10Min?: number; maxSentences?: number }; // (선택) 자발 음성 상한. 기본 없음 — 다이얼이 정한다. 팀이 원할 때만
   shadow?: RoleKind[]; // 그림자 모드: 감지만 하고(기록) 말·손들기·카드는 내지 않음 — 새 역할의 놓침률(MIR)·오탐률(FIR) 측정용
   plannedMinutes?: number; // 예정 시간. 끝이 가까우면 자동 침묵(mode 이벤트 time_pressure)
+  meetingId?: string; // 새 화면에서 잡아 둔 회의(/api/v1 meetings, planned)를 이어받을 때. MEETY_STORE=postgres에서만 쓴다
+  venue?: MeetingVenue; // 회의 자리 (11/14). 없으면 미티 웹 화면. 두뇌가 "지금 어디서 회의 중인지, 화면이 있는지"를 안다 (src/lib/live/venue.ts)
 }
+export type MeetingVenue = { kind: "web" } | { kind: "discord"; guild: string; channel: string };
 export type MeetingMode = "decision" | "brainstorm" | "presentation";
 export interface StartMeetingRes {
   meetingId: string;
@@ -136,7 +139,9 @@ export type CanvasSpec =
   | { kind: "timeline"; title: string; points: { date: string; label: string; current?: boolean }[] }
   | { kind: "bar"; title: string; unit?: string; data: { name: string; value: number }[]; highlight?: string } // v2
   | { kind: "flow"; title: string; mermaid: string } // v2 — 화면은 strict + parse 선검증 뒤에만 그린다
-  | { kind: "text"; title: string; lines: string[] };
+  | { kind: "text"; title: string; lines: string[] }
+  // 기준표(채점판, meety-plan 4절 제안·추천·갈등 구조): 열은 기준, 줄은 안. pick은 팀이 고른 안(미티는 판정하지 않으니 보통 비움). 화면 TableSpec과 같은 꼴 (11/10 11차)
+  | { kind: "table"; title: string; columns: string[]; rows: { label: string; cells: (string | number)[] }[]; pick?: string };
 
 export interface Evidence {
   label: string; // "9/30 회의 — 입구는 웹 중심, 디스코드 봇은 2단계"

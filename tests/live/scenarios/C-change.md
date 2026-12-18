@@ -8,6 +8,7 @@
 - title: 회의 4 — 입구 다시 보기
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: conflict
 - agenda:
   1. 입구 — expected: ["입구 결정"]
 

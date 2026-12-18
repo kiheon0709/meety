@@ -1,19 +1,16 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { NODE_STATUSES, NODE_TYPES } from "./types";
 import type { HeadNode } from "./types";
 import type { ParsedUtterance } from "./transcript";
 import { annotateDates } from "./date";
+import { findModel } from "./ai/catalog";
+import type { ModelRole } from "./live/contract";
+import { call } from "./live/llm";
+import type { RouteName } from "./ai/types";
 
 export const MODEL = "claude-opus-5-5";
 
-// $/MTok, 모델별 (2026-10 공식 단가표). 캐시 쓰기는 입력의 1.25배.
-const PRICES: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }> = {
-  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
-  "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
-};
+// $/MTok 가격은 src/lib/ai/catalog.ts 한 곳에 있다.
 
 export interface Usage {
   model: string;
@@ -37,28 +34,37 @@ export function addUsage(a: Usage, b: Usage): Usage {
   };
 }
 
-function toUsage(u: Anthropic.Usage, ms: number, model: string = MODEL): Usage {
-  const cr = u.cache_read_input_tokens ?? 0;
-  const cw = u.cache_creation_input_tokens ?? 0;
-  const PRICE = PRICES[model] ?? PRICES[MODEL];
-  const cost =
-    (u.input_tokens * PRICE.input + u.output_tokens * PRICE.output + cr * PRICE.cacheRead + cw * PRICE.cacheWrite) /
-    1_000_000;
-  return {
-    model,
-    input_tokens: u.input_tokens,
-    output_tokens: u.output_tokens,
-    cache_read_input_tokens: cr,
-    cache_creation_input_tokens: cw,
-    cost_usd: Math.round(cost * 10000) / 10000,
-    ms,
+// 정리 단계 모델 부르기. 회의 중 두뇌와 같은 라우터(src/lib/live/llm.ts call → src/lib/ai/router.ts)로 부르고,
+// 모델은 정해 둔 것 하나(예비 없음)를 쓴다. 시험은 setLlm으로 가짜를 끼운다. 비용은 catalog 가격으로 센다.
+async function ask<T extends z.ZodType>(
+  role: ModelRole,
+  model: string | { route: RouteName },
+  input: { system: string; user: string; schema?: T; maxTokens: number; effort?: "low" | "medium" | "high" },
+): Promise<{ out: z.infer<T>; text: string; usage: Usage }> {
+  // 모델 하나(예비 없음) 또는 라우팅 표의 줄(예비·헤지는 그 줄 규칙대로)
+  const spec = typeof model === "string" ? findModel(model) : undefined;
+  if (typeof model === "string" && !spec) throw new Error(`모르는 모델: ${model}`);
+  const r = await call(role, {
+    // 생각(thinking)과 effort는 예전 직접 호출과 같게: effort만 정하고 생각은 회사 기본값
+    ...(spec ? { choice: { provider: spec.provider, model: spec.model, id: spec.id, effort: input.effort } } : { route: (model as { route: RouteName }).route }),
+    system: [input.system],
+    user: input.user,
+    ...(input.schema ? { schema: input.schema, strict: true } : {}),
+    maxTokens: input.maxTokens,
+    timeoutMs: 600_000, // 긴 녹취 정리는 몇 분 걸린다
+    maxRetries: 2,
+  });
+  const s = r.stat;
+  const usage: Usage = {
+    model: s.model,
+    input_tokens: s.input,
+    output_tokens: s.output,
+    cache_read_input_tokens: s.cacheRead,
+    cache_creation_input_tokens: s.cacheWrite,
+    cost_usd: Math.round(s.cost * 10000) / 10000,
+    ms: s.ms,
   };
-}
-
-let _client: Anthropic | null = null;
-function client() {
-  if (!_client) _client = new Anthropic();
-  return _client;
+  return { out: r.out as z.infer<T>, text: r.text, usage };
 }
 
 // ---------- 변화 추출 ----------
@@ -139,7 +145,9 @@ ${statusTable}
 8. title은 40자 이내 한 줄, body는 1~2문장으로 내용과 이유. 발화를 그대로 복사하지 말고 정리해서 써라.
 9. owner: claim과 action은 화자/담당자 이름. 팀이 합의한 decision은 null.
 10. HEAD 노드에 review_pending: true 가 붙어 있으면 지난 회의에서 나왔지만 아직 사람이 확인하지 않은 것이다. 그래도 현재 맥락으로 취급해서 그 id로 update/supersede 해라. 다시 add 하지 마라.
-11. message·reason·review_reason·body·reject_reason은 팀원이 읽는 글이다. 노드 id(n12 같은 것)나 영어 상태값(agreed, superseded 등)을 쓰지 말고 우리말로 써라. 예: "이미 합의한 승인 방식 결정을 바꾸는 변경이에요."
+11. message·reason·review_reason·body·reject_reason은 팀원이 읽는 글이다. 해요체로 쓰고("~하기로 했어요"), 노드 id(n12 같은 것)나 영어 상태값(agreed, superseded 등)을 쓰지 말고 우리말로 써라. 예: "이미 합의한 승인 방식 결정을 바꾸는 변경이에요."
+12. 미티는 회의에 같이 들어온 AI 팀원이다. 전사본에는 사람 말만 있고 미티의 대답은 없다. 이 회의에서 미티에게 건 말(부르기, 묻기, 시키기), 미티를 시험해 본 말, 미티가 어땠는지에 대한 말(목소리가 끊긴다, 대답을 안 한다, 늦다)은 팀의 일이 아니니 노드로 만들지 마라. 미티에게 물은 것은 팀의 안건(question)이 아니다. 그런 말뿐인 회의면 commits를 비워라.
+13. decision은 팀이 실제로 정한 것만이다. "결론은 안 났다", "고민 중이다", "더 봐야 한다"로 끝난 것은 decision이 아니라 question(열림)이고, 한 사람의 생각은 claim이다. 물음으로 끝난 말을 decision으로 만들지 마라.
 
 ## 판단 게이트 (needs_review) — 딱 두 경우만
 needs_review=true 는 팀원에게 "한 번 봐주세요"를 보내는 것이다. 반대가 없으면 기한 뒤 그대로 확정되므로, 정말 사람이 봐야 할 때만 써라.
@@ -159,9 +167,20 @@ export async function extractCommits(input: {
   sessionTitle: string;
   heldAt: string;
   commentsFrom?: number; // 이 번호부터는 회의 사이에 남긴 댓글
+  // 미티와 한 회의면 회의 중에 두뇌가 이미 정리한 것(합의 카드·짚은 어긋남·상태 메모·요약, live/record.ts digestText).
+  // 있으면 그걸 길잡이로 주고 가벼운 모델로 읽는다 — 녹취 전체를 Opus로 처음부터 다시 정리하던 것 (11/10)
+  liveHints?: string;
 }): Promise<{ commits: AgentCommit[]; usage: Usage }> {
   const transcript = input.utterances.map((u) => `[${u.idx}] ${u.speaker}: ${annotateDates(u.text, input.heldAt)}`).join("\n");
   const note = input.commentsFrom ? `\n\n(참고: [${input.commentsFrom}]번부터는 회의 사이에 팀원이 화면에 남긴 댓글이다. 회의 발화와 똑같이 근거로 쓸 수 있다.)` : "";
+  const hints = input.liveHints
+    ? `\n\n## 회의 중에 미티가 이미 정리한 것 (길잡이)
+아래는 회의 중에 미티가 정리한 것이다. 이걸 출발점으로 삼되, 전사본으로 확인한 것만 커밋으로 써라(근거 번호는 전사본 번호). 여기 없는 결정·할 일·안건도 전사본에 있으면 빠뜨리지 마라.
+- 미티가 짚은 어긋남에 (HEAD id)가 있으면, 그 뒤 팀이 그 결정을 바꾸기로 합의했는지 전사본에서 봐라. 바꿨으면 새 결정을 add하지 말고 그 id로 supersede하라(바뀐 길이 남아야 한다). 그대로 두기로 했으면 바꾸지 마라.
+- 합의 카드에 "A → B"가 있으면 HEAD에서 A인 결정을 찾아 supersede하라. 한 사람이 낸 제안·의견은 합의가 아니다(claim이나 proposed).
+${input.liveHints}`
+    : "";
+  const model = input.liveHints ? LIVE_EXTRACT_MODEL : MODEL;
   const user = `## 현재 맥락 상태 (HEAD)
 ${input.head.length ? JSON.stringify(input.head, null, 1) : "(비어 있음 — 첫 회의)"}
 
@@ -169,29 +188,25 @@ ${input.head.length ? JSON.stringify(input.head, null, 1) : "(비어 있음 — 
 제목: ${input.sessionTitle}
 일시: ${input.heldAt}
 
-${transcript}${note}
+${transcript}${note}${hints}
 
 위 전사본으로 맥락이 어떻게 바뀌었는지 커밋 목록으로 출력해라.`;
 
-  const t0 = Date.now();
-  const res = await client().messages.parse({
-    model: MODEL,
-    max_tokens: 16000,
-    output_config: { effort: "high", format: zodOutputFormat(ExtractOut) },
-    system: [{ type: "text", text: EXTRACT_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: user }],
-  });
-  const ms = Date.now() - t0;
-  if (res.stop_reason === "refusal") throw new Error("모델이 응답을 거부했습니다");
-  if (res.stop_reason === "max_tokens") throw new Error("출력이 max_tokens에 잘렸습니다");
-  if (!res.parsed_output) throw new Error("구조화 출력 파싱 실패");
-  return { commits: res.parsed_output.commits, usage: toUsage(res.usage, ms) };
+  const r = await ask("extract", model, { system: EXTRACT_SYSTEM, user, schema: ExtractOut, maxTokens: 16000, effort: model === MODEL ? "high" : LIVE_EXTRACT_EFFORT });
+  return { commits: r.out.commits, usage: r.usage };
 }
+// 환경변수는 새 이름 MEETY_*를 먼저, 없으면 옛 이름 GALPI_*를 읽는다
+const env = (name: string): string | undefined => process.env[`MEETY_${name}`] || process.env[`GALPI_${name}`] || undefined;
+// 미티와 한 회의의 정리(길잡이 있음)에 쓰는 모델. MEETY_LIVE_EXTRACT_MODEL=claude-opus-5-5로 예전처럼
+export const LIVE_EXTRACT_MODEL = env("LIVE_EXTRACT_MODEL") || "claude-sonnet-5-5";
+const LIVE_EXTRACT_EFFORT = (env("LIVE_EXTRACT_EFFORT") || "high") as "low" | "medium" | "high";
+// 다음 회의 브리핑 모델 (11/10: 회의 끝 정리 한 번 $0.26 가운데 브리핑 Opus가 $0.11). MEETY_BRIEF_MODEL=claude-opus-5-5로 예전처럼
+const BRIEF_MODEL = env("BRIEF_MODEL") || "claude-sonnet-5-5";
 
-// ---------- "갈피에게 말하기" — 팀원 한 명의 한 줄을 업데이트로 ----------
+// ---------- "미티에게 말하기" — 팀원 한 명의 한 줄을 업데이트로 ----------
 
 const TellOut = z.object({
-  understood: z.string(), // 갈피가 이해한 바를 팀원에게 되말하는 한 문장
+  understood: z.string(), // 미티가 이해한 바를 팀원에게 되말하는 한 문장
   commits: z.array(CommitOut), // 보통 0 또는 1개
 });
 
@@ -212,22 +227,14 @@ export async function interpretTell(input: {
   text: string;
   focus?: { id: string; title: string } | null;
 }): Promise<{ understood: string; commits: AgentCommit[]; usage: Usage }> {
-  const t0 = Date.now();
-  const res = await client().messages.parse({
-    model: "claude-sonnet-5-5",
-    max_tokens: 4000,
-    output_config: { format: zodOutputFormat(TellOut) },
-    system: [{ type: "text", text: TELL_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [
-      {
-        role: "user",
-        content: `## 현재 맥락 상태 (HEAD)\n${JSON.stringify(input.head, null, 1)}\n\n## 말한 사람\n${input.speaker}${input.focus ? `\n\n## 지금 보고 있던 항목\n${input.focus.id}: ${input.focus.title}` : ""}\n\n## 한 말\n[1] ${input.speaker}: ${input.text}`,
-      },
-    ],
+  const r = await ask("extract", "claude-sonnet-5-5", {
+    system: TELL_SYSTEM,
+    user: `## 현재 맥락 상태 (HEAD)\n${JSON.stringify(input.head, null, 1)}\n\n## 말한 사람\n${input.speaker}${input.focus ? `\n\n## 지금 보고 있던 항목\n${input.focus.id}: ${input.focus.title}` : ""}\n\n## 한 말\n[1] ${input.speaker}: ${input.text}`,
+    schema: TellOut,
+    maxTokens: 4000,
   });
-  const u = toUsage(res.usage, Date.now() - t0, "claude-sonnet-5-5");
-  const out = res.parsed_output ?? { understood: "무슨 뜻인지 못 알아들었어요.", commits: [] };
-  return { ...out, usage: u };
+  const out = r.out ?? { understood: "무슨 뜻인지 못 알아들었어요.", commits: [] };
+  return { ...out, usage: r.usage };
 }
 
 // ---------- "고쳐주세요" — 틀린 정리를 팀원의 한 줄로 바로잡아 다시 정리 ----------
@@ -248,21 +255,19 @@ export async function interpretFix(input: {
   original: string; // 원래 업데이트 설명
   utterances: ParsedUtterance[];
 }): Promise<{ understood: string; commits: AgentCommit[]; usage: Usage }> {
-  const t0 = Date.now();
   const transcript = input.utterances.map((u) => `[${u.idx}] ${u.speaker}: ${u.text}`).join("\n");
-  const res = await client().messages.parse({
-    model: MODEL,
-    max_tokens: 8000,
-    output_config: { effort: "medium", format: zodOutputFormat(TellOut) },
-    system: [{ type: "text", text: FIX_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `## 현재 맥락 상태 (HEAD, 틀린 업데이트는 이미 빠짐)\n${JSON.stringify(input.head, null, 1)}\n\n## 되돌린 업데이트\n${input.original}\n\n## 근거 발화 + 팀원의 지적\n${transcript}\n\n올바른 업데이트를 새로 만들어라.` }],
+  const r = await ask("extract", MODEL, {
+    system: FIX_SYSTEM,
+    user: `## 현재 맥락 상태 (HEAD, 틀린 업데이트는 이미 빠짐)\n${JSON.stringify(input.head, null, 1)}\n\n## 되돌린 업데이트\n${input.original}\n\n## 근거 발화 + 팀원의 지적\n${transcript}\n\n올바른 업데이트를 새로 만들어라.`,
+    schema: TellOut,
+    maxTokens: 8000,
+    effort: "medium",
   });
-  const u = toUsage(res.usage, Date.now() - t0);
-  const out = res.parsed_output ?? { understood: "어떻게 고쳐야 할지 못 알아들었어요.", commits: [] };
-  return { ...out, usage: u };
+  const out = r.out ?? { understood: "어떻게 고쳐야 할지 못 알아들었어요.", commits: [] };
+  return { ...out, usage: r.usage };
 }
 
-// ---------- "갈피에게 물어보기" — 현재 상태 + 발화 근거로 답 ----------
+// ---------- "미티에게 물어보기" — 현재 상태 + 발화 근거로 답 ----------
 
 const AnswerOut = z.object({
   answer: z.string(), // 마크다운 없이 2~5문장. 해요체
@@ -284,18 +289,15 @@ export async function answerQuestion(input: {
   nodes: object[];
   utterances: ParsedUtterance[];
 }): Promise<{ answer: string; node_ids: string[]; source_idxs: number[]; confident: boolean; usage: Usage }> {
-  const t0 = Date.now();
   const transcript = input.utterances.map((u) => `[${u.idx}] ${u.speaker}: ${u.text}`).join("\n");
-  const res = await client().messages.parse({
-    model: "claude-sonnet-5-5",
-    max_tokens: 2000,
-    output_config: { format: zodOutputFormat(AnswerOut) },
+  const r = await ask("verify", "claude-sonnet-5-5", {
     system: ANSWER_SYSTEM,
-    messages: [{ role: "user", content: `프로젝트: ${input.spaceName}\n오늘: ${new Date().toISOString().slice(0, 10)}\n\n## 맥락 (대체된 항목 포함)\n${JSON.stringify(input.nodes, null, 1)}\n\n## 관련 발화\n${transcript || "(없음)"}\n\n## 질문\n${input.question}` }],
+    user: `프로젝트: ${input.spaceName}\n오늘: ${new Date().toISOString().slice(0, 10)}\n\n## 맥락 (대체된 항목 포함)\n${JSON.stringify(input.nodes, null, 1)}\n\n## 관련 발화\n${transcript || "(없음)"}\n\n## 질문\n${input.question}`,
+    schema: AnswerOut,
+    maxTokens: 2000,
   });
-  const u = toUsage(res.usage, Date.now() - t0, "claude-sonnet-5-5");
-  const out = res.parsed_output ?? { answer: "답을 만들지 못했어요.", node_ids: [], source_idxs: [], confident: false };
-  return { ...out, usage: u };
+  const out = r.out ?? { answer: "답을 만들지 못했어요.", node_ids: [], source_idxs: [], confident: false };
+  return { ...out, usage: r.usage };
 }
 
 // ---------- ① 주제 파악 (가벼운 모델) ----------
@@ -306,19 +308,29 @@ const TopicsOut = z.object({
   one_line: z.string(),
 });
 
-export async function extractTopics(utterances: ParsedUtterance[]): Promise<{ topics: string[]; participants: string[]; one_line: string; usage: Usage }> {
+// 한 줄 요약(one_line)은 팀이 나중에 다시 볼 글이다. 11/14 맥미니 시험에서 "…짧고 잡음이 많은 녹취이다",
+// "미티를 여러 번 호출했지만 응답이 제대로 이어지지 않은 회의이다"처럼 남이 회의를 평가하는 말투로 나와 고쳤다
+export const TOPICS_SYSTEM = `회의 녹취를 읽고 (1) 다룬 주제를 짧은 명사구 3~8개로, (2) 참석자 이름을, (3) one_line을 출력한다. 한국어. 주제는 '가격', '출시 일정'처럼 2~6글자.
+
+one_line은 팀원이 나중에 다시 볼 회의 정리의 첫 줄이다. 팀원이 쓴 것처럼 평범한 해요체 한두 문장으로, 무슨 이야기를 했고 무엇이 나왔는지(정한 것, 아직 안 정한 것, 할 일)를 쓴다.
+- 회의를 평가하지 않는다. 짧았다, 잡음이 많았다, 잘 안 이어졌다, 미티가 잘 답했다·못 답했다 같은 말을 쓰지 않는다.
+- "녹취이다", "회의이다", "~했다"처럼 남이 보고하는 말투를 쓰지 않는다. 예: "출시 날짜를 12월 첫 주로 정했어요. 가격은 다음 회의에서 다시 봐요."
+- 정한 게 없으면 정했다고 쓰지 않는다. 지어내지 않는다.
+- "화자 1" 같은 임시 이름은 쓰지 않는다. 참석자 이름을 알면 그 이름을, 모르면 주어 없이 쓴다.
+- 녹취에 없는 다음 계획("다음에 다시 확인해요" 같은 것)을 덧붙이지 않는다.
+- 미티는 회의에 같이 들어온 AI 팀원이고 녹취에는 사람 말만 있다(미티의 대답은 녹취에 없다). 미티에게 물어본 것은 "미티에게 ~를 물어봤어요"까지만 쓰고, 대답을 받았는지, 미티 목소리나 대답이 어땠는지는 쓰지 않는다. 미티 자체에 대한 이야기는 주제로 넣지 않는다.
+- 정한 것이 없으면 "정한 것은 없어요"로 끝낸다.`;
+
+export async function extractTopics(utterances: ParsedUtterance[], participants: string[] = []): Promise<{ topics: string[]; participants: string[]; one_line: string; usage: Usage }> {
   const transcript = utterances.map((u) => `${u.speaker}: ${u.text}`).join("\n");
-  const t0 = Date.now();
-  const res = await client().messages.parse({
-    model: "claude-haiku-5-5",
-    max_tokens: 2000,
-    output_config: { format: zodOutputFormat(TopicsOut) },
-    system: "회의 녹취를 읽고 (1) 다룬 주제를 짧은 명사구 3~8개로, (2) 참석자 이름을, (3) 이 회의를 한 줄로 요약해 출력한다. 한국어. 주제는 '가격', '출시 일정'처럼 2~6글자.",
-    messages: [{ role: "user", content: transcript }],
+  const r = await ask("summarize", "claude-haiku-5-5", {
+    system: TOPICS_SYSTEM,
+    user: `${participants.length ? `참석자: ${participants.join(", ")}\n\n` : ""}${transcript}`,
+    schema: TopicsOut,
+    maxTokens: 2000,
   });
-  const u = toUsage(res.usage, Date.now() - t0, "claude-haiku-5-5");
-  const out = res.parsed_output ?? { topics: [], participants: [], one_line: "" };
-  return { ...out, usage: u };
+  const out = r.out ?? { topics: [], participants: [], one_line: "" };
+  return { ...out, usage: r.usage };
 }
 
 // ---------- ③ 자기검증 (중간 모델) ----------
@@ -333,27 +345,34 @@ const VERIFY_SYSTEM = `너는 다른 에이전트가 녹취에서 뽑은 "맥락
 - 근거 발화(source_idxs)가 실제로 그 변경을 뒷받침하지 않는 것. 단 발화 끝의 [일요일 = 11/1(일)] 같은 표시는 회의 날짜로 계산한 것이라 근거로 친다 — "일요일" 발화에 "11/1"을 붙인 제목은 뒷받침되는 것이다
 - HEAD에 이미 같은 내용의 노드가 있는데 또 add 하는 것 (중복)
 - 잡담·진행 멘트·"네", "좋아요" 같은 걸 의견(claim)으로 만든 것
+- 회의 중 미티(같이 들어온 AI)에게 건 말, 미티를 시험해 본 말, 미티가 어땠는지(목소리 끊김, 대답 안 함)를 노드로 만든 것. 팀의 일이 아니다
+- 결론이 안 났거나 물음으로 끝난 것을 결정(decision)으로 만든 것
 - 결정을 뒤집는 게 아닌데 supersede 한 것, 또는 뒤집는데 update로 내용만 바꾼 것은 버리지 말고 그대로 둔다 (고칠 수 없으므로)
 needs_review 재판정 (review_overrides): 게이트는 두 경우뿐이다 — (1) 이미 합의된 결정을 대체·철회, (2) 반대가 남은 채 한쪽을 합의된 결정으로 기록. 이 둘인데 false면 true로, 이 둘이 아닌데 true면 false로 바꾼다. 한 사람 의견만 있는 결정은 게이트가 아니다(제안 상태로 저장되면 됨). 확신 없으면 건드리지 마라.
 commit/change 번호는 0부터. review_overrides의 reason은 팀원이 읽는 한 문장이다. 노드 id나 영어 상태값 없이 우리말로.`;
 
+// 회의 끝 검수 모델 (11/10: 71분 회의에 Sonnet $0.089). 기본은 지금과 같은 Sonnet 하나.
+// MEETY_POST_VERIFY_MODEL에 모델 id(예: or:deepseek-v4.1-flash)나 라우팅 표의 줄 이름(예: verify, summarize)을 주면 그걸로 — 어떤 모델로 할지는 2번 라우팅 세션이 정한다
+const ROUTE_NAMES = new Set(["watch", "speak", "verify", "summarize", "extract", "lead", "decide", "post_verify", "state"]);
+// 11/10 6차 비용: 기본을 라우팅 표의 summarize 줄(DeepSeek V4.1 Flash)로. 멘토링 15분 회의 끝 검수 Sonnet $0.037(회의 끝 정리 $0.154 중),
+// 라우팅 측정에서 DeepSeek verify 지어냄 0. 예전처럼은 MEETY_POST_VERIFY_MODEL=claude-sonnet-5-5
+export function postVerifyModel(): string | { route: RouteName } {
+  const v = process.env.MEETY_POST_VERIFY_MODEL?.trim();
+  // 11/10 낮: summarize 줄이 Relace 먼저로 바뀌어, 검수는 같은 DeepSeek(Cohere 먼저)인 post_verify 줄로 (2번 라우팅)
+  if (!v) return { route: "post_verify" };
+  return ROUTE_NAMES.has(v) ? { route: v as RouteName } : v;
+}
+
 export async function verifyCommits(input: { head: ReturnType<typeof import("./head").compactHead>; utterances: ParsedUtterance[]; commits: AgentCommit[]; heldAt?: string }): Promise<{ commits: AgentCommit[]; dropped: string[]; usage: Usage }> {
   const transcript = input.utterances.map((u) => `[${u.idx}] ${u.speaker}: ${input.heldAt ? annotateDates(u.text, input.heldAt) : u.text}`).join("\n");
-  const t0 = Date.now();
-  const res = await client().messages.parse({
-    model: "claude-sonnet-5-5",
-    max_tokens: 4000,
-    output_config: { format: zodOutputFormat(VerifyOut) },
+  const r = await ask("verify", postVerifyModel(), {
     system: VERIFY_SYSTEM,
-    messages: [
-      {
-        role: "user",
-        content: `## HEAD\n${JSON.stringify(input.head)}\n\n## 녹취\n${transcript}\n\n## 검수할 변경 목록\n${JSON.stringify(input.commits.map((c, ci) => ({ commit: ci, message: c.message, needs_review: c.needs_review, changes: c.changes.map((ch, i) => ({ change: i, op: ch.op, node_id: ch.node_id, title: ch.node?.title ?? ch.patch?.title ?? null, status: ch.node?.status ?? ch.patch?.status ?? null, source_idxs: ch.source_idxs })) })))}`,
-      },
-    ],
+    user: `## HEAD\n${JSON.stringify(input.head)}\n\n## 녹취\n${transcript}\n\n## 검수할 변경 목록\n${JSON.stringify(input.commits.map((c, ci) => ({ commit: ci, message: c.message, needs_review: c.needs_review, changes: c.changes.map((ch, i) => ({ change: i, op: ch.op, node_id: ch.node_id, title: ch.node?.title ?? ch.patch?.title ?? null, status: ch.node?.status ?? ch.patch?.status ?? null, source_idxs: ch.source_idxs })) })))}`,
+    schema: VerifyOut,
+    maxTokens: 4000,
   });
-  const u = toUsage(res.usage, Date.now() - t0, "claude-sonnet-5-5");
-  const out = res.parsed_output ?? { drops: [], review_overrides: [] };
+  const u = r.usage;
+  const out = r.out ?? { drops: [], review_overrides: [] };
   const dropped: string[] = [];
   const dropSet = new Set(out.drops.map((d) => `${d.commit}:${d.change}`));
   const commits = input.commits
@@ -417,18 +436,6 @@ ${input.recentCommitMessages.length ? input.recentCommitMessages.map((m) => `- $
 
 브리핑을 써라.`;
 
-  const t0 = Date.now();
-  const res = await client().messages.create({
-    model: MODEL,
-    max_tokens: 4000,
-    output_config: { effort: "medium" },
-    system: BRIEF_SYSTEM,
-    messages: [{ role: "user", content: user }],
-  });
-  const ms = Date.now() - t0;
-  const text = res.content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("\n");
-  return { content: text, usage: toUsage(res.usage, ms) };
+  const r = await ask("summarize", BRIEF_MODEL, { system: BRIEF_SYSTEM, user, maxTokens: 4000, effort: "medium" });
+  return { content: r.text, usage: r.usage };
 }

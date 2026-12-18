@@ -7,6 +7,7 @@
 - title: 대회 발표
 - participants: 기헌
 - intensity: high
+- roles: suggest
 - mode: presentation
 - agenda: []
 

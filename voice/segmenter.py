@@ -4,7 +4,10 @@ import os
 import re
 import threading
 
-import mlx_whisper
+try:
+    import mlx_whisper  # 맥(애플 실리콘)에서만. 리눅스 서버는 받아쓰기를 Soniox로만 하고 whisper 예비는 없다 (engines.py)
+except ImportError:  # pragma: no cover - 리눅스
+    mlx_whisper = None
 import numpy as np
 import torch
 from silero_vad import VADIterator, load_silero_vad
@@ -68,6 +71,8 @@ def transcribe(audio: np.ndarray, prompt: str | None = None) -> str:
 
 
 def _transcribe(audio: np.ndarray, prompt: str | None) -> str:
+    if mlx_whisper is None:
+        return ""  # whisper 없음 (리눅스): 그 마디는 글 없이 — Soniox가 멎었을 때만 여기로 온다
     with _whisper_lock:
         r = mlx_whisper.transcribe(
             audio,
@@ -119,6 +124,13 @@ class Segmenter:
         self.quiet_from = 0.0
         self.frames = 0
 
+    def start_at(self, t: float):
+        """오디오 시계를 t초부터 (다시 붙은 연결이 앞 연결 시계를 이어 갈 때). 소리를 받기 전에만."""
+        self.frames = int(round(t * SR / FRAME))
+        if hasattr(self.vad, "current_sample"):
+            self.vad.current_sample = self.frames * FRAME
+        self.quiet_from = self.clock
+
     @property
     def clock(self) -> float:
         """지금까지 받은 오디오 길이(초)."""
@@ -128,6 +140,15 @@ class Segmenter:
     def quieting(self) -> bool:
         """말하는 중에 조용해지기 시작함 (곧 "end"가 날 수 있음)."""
         return self.cur is not None and (bool(self.vad.temp_end) or self.pending is not None)
+
+    def vad_quiet(self) -> float | None:
+        """말하는 중 조용해지기 시작한 때(오디오 시계, silero temp_end). 조용하지 않으면 None."""
+        te = getattr(self.vad, "temp_end", 0)
+        return te / SR if self.cur is not None and te else None
+
+    def end_quiet(self, t1: float) -> float:
+        """말 끝 t1을 낸 쉼이 시작된 때 — vad_quiet()와 같은 값 (silero: 말 끝 = 조용해진 표본 + pad - 한 프레임)."""
+        return t1 - self.pad + FRAME / SR
 
     def set_threshold(self, threshold: float):
         self.vad.threshold = threshold

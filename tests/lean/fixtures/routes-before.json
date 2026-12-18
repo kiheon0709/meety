@@ -1,0 +1,204 @@
+{
+ "from": "loop/integration 1c8402d3",
+ "ROUTES": {
+  "watch": {
+   "chain": [
+    "or:deepseek-v4.1-flash@value",
+    "haiku-5.5",
+    "or:haiku-5.5"
+   ],
+   "timeoutMs": 8000,
+   "firstTokenMs": 900,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "speak": {
+   "chain": [
+    "sonnet-5.5",
+    "or:sonnet-5.5",
+    "haiku-5.5"
+   ],
+   "timeoutMs": 20000,
+   "firstTokenMs": 1800,
+   "hedge": "same",
+   "maxRetries": 1
+  },
+  "verify": {
+   "chain": [
+    "sonnet-5.5",
+    "or:sonnet-5.5"
+   ],
+   "timeoutMs": 10000,
+   "firstTokenMs": 1800,
+   "hedge": "same",
+   "maxRetries": 1
+  },
+  "research": {
+   "chain": [
+    "or:deepseek-v4.1-flash@value",
+    "haiku-5.5",
+    "sonnet-5.5",
+    "or:sonnet-5.5"
+   ],
+   "timeoutMs": 20000,
+   "firstTokenMs": 1500,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "suggest": {
+   "chain": [
+    "or:deepseek-v4.1-flash@value",
+    "haiku-5.5",
+    "sonnet-5.5",
+    "or:sonnet-5.5"
+   ],
+   "timeoutMs": 20000,
+   "firstTokenMs": 1500,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "structure": {
+   "chain": [
+    "or:deepseek-v4.1-flash@value",
+    "haiku-5.5",
+    "sonnet-5.5",
+    "or:sonnet-5.5"
+   ],
+   "timeoutMs": 10000,
+   "firstTokenMs": 1500,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "summarize": {
+   "chain": [
+    "or:deepseek-v4.1-flash@relace",
+    "or:deepseek-v4.1-flash@value",
+    "haiku-5.5",
+    "or:haiku-5.5"
+   ],
+   "timeoutMs": 20000,
+   "firstTokenMs": 3000,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "post_verify": {
+   "chain": [
+    "sonnet-5.5",
+    "or:sonnet-5.5"
+   ],
+   "timeoutMs": 60000,
+   "hedge": "off",
+   "maxRetries": 1
+  },
+  "state": {
+   "chain": [
+    "or:deepseek-v4.1-flash@value",
+    "haiku-5.5",
+    "or:haiku-5.5"
+   ],
+   "timeoutMs": 20000,
+   "firstTokenMs": 1200,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "extract": {
+   "chain": [
+    "haiku-5.5",
+    "or:haiku-5.5"
+   ],
+   "timeoutMs": 60000,
+   "hedge": "off",
+   "maxRetries": 2
+  },
+  "lead": {
+   "chain": [
+    "or:deepseek-v4.1-flash",
+    "or:deepseek-v4.1-flash@fireworks",
+    "haiku-5.5",
+    "or:haiku-5.5"
+   ],
+   "timeoutMs": 8000,
+   "firstTokenMs": 0,
+   "hedge": "next",
+   "maxRetries": 0
+  },
+  "decide": {
+   "chain": [
+    "or:deepseek-v4.1-flash",
+    "haiku-5.5"
+   ],
+   "timeoutMs": 1000,
+   "hedge": "off",
+   "maxRetries": 0
+  }
+ },
+ "PROFILES": {
+  "fast": {},
+  "cheap": {
+   "watch": {
+    "chain": [
+     "haiku-5.5",
+     "or:haiku-5.5"
+    ],
+    "timeoutMs": 8000,
+    "firstTokenMs": 1300,
+    "hedge": "same",
+    "maxRetries": 1
+   },
+   "summarize": {
+    "chain": [
+     "haiku-5.5",
+     "or:haiku-5.5"
+    ],
+    "timeoutMs": 20000,
+    "firstTokenMs": 1300,
+    "hedge": "same",
+    "maxRetries": 1
+   },
+   "state": {
+    "chain": [
+     "haiku-5.5",
+     "or:haiku-5.5"
+    ],
+    "timeoutMs": 20000,
+    "firstTokenMs": 1300,
+    "hedge": "same",
+    "maxRetries": 1
+   }
+  },
+  "sonnet": {
+   "research": {
+    "chain": [
+     "sonnet-5.5",
+     "or:sonnet-5.5",
+     "haiku-5.5"
+    ],
+    "timeoutMs": 20000,
+    "firstTokenMs": 1800,
+    "hedge": "same",
+    "maxRetries": 1
+   },
+   "suggest": {
+    "chain": [
+     "sonnet-5.5",
+     "or:sonnet-5.5",
+     "haiku-5.5"
+    ],
+    "timeoutMs": 20000,
+    "firstTokenMs": 1800,
+    "hedge": "same",
+    "maxRetries": 1
+   },
+   "structure": {
+    "chain": [
+     "sonnet-5.5",
+     "or:sonnet-5.5"
+    ],
+    "timeoutMs": 10000,
+    "firstTokenMs": 1800,
+    "hedge": "same",
+    "maxRetries": 1
+   }
+  }
+ }
+}

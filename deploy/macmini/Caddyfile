@@ -1,0 +1,9 @@
+# 포트 하나(8080)로 웹과 실시간 작업자를 같이 연다. 터널(cloudflared)은 이 포트 하나만 밖에 잇는다
+:8080 {
+	handle /rt* {
+		reverse_proxy rt:8904
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

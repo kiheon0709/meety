@@ -1,0 +1,3 @@
+# 이 자리의 옛 설정(SQLite 한 대, 앱 이름 galpi)은 지금 구조와 맞지 않아 비웠다.
+# Fly.io 설정은 조각마다 deploy/fly/ 에 있다: web.toml, rt.toml, voice.toml
+# 순서와 명령: docs/plan/beta-ready-2026-11-13.md 5-1

@@ -1,0 +1,19 @@
+node_modules
+.next
+data
+eval/results-*.md
+videos
+docs
+# tests는 짓기 때 타입 검사에만 쓴다 (scripts, services가 tests/e2e를 불러서). 실행 이미지에는 안 들어간다 (next.config 추적 빼기)
+.git
+.claude
+*.md
+!README.md
+# 키와 비밀은 이미지에 넣지 않는다 (운영 값은 호스팅 비밀값 저장소로)
+.env*
+!.env.example
+*.pem
+*.key
+voice/.venv*
+voice/cache
+voice/recordings

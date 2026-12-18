@@ -1,4 +1,5 @@
 mlx-whisper
+# 리눅스 서버(컨테이너)는 requirements-server.txt (MLX 없음, ECAPA, Soniox 목소리). 이 파일은 맥 개발용
 silero-vad
 fastapi
 uvicorn[standard]

@@ -61,7 +61,9 @@ parentPort.on("message", async (m) => {
 });
 `;
 
-function workerEmbedder(): Embedder {
+// 워커 배선. code는 워커 코드 글이고 기본은 위의 WORKER다.
+// 시험만 다른 글(모델 없이 같은 약속으로 답하는 가짜)을 넘긴다. 모델을 내려받지 않고 프로세스가 스스로 끝나는지 보려고.
+export function workerEmbedder(code: string = WORKER): Embedder {
   let worker: Worker | null = null;
   let state: "off" | "loading" | "ready" | "failed" = "off";
   let ready: Promise<boolean> = Promise.resolve(false);
@@ -72,8 +74,7 @@ function workerEmbedder(): Embedder {
     if (state !== "off") return;
     state = "loading";
     fs.mkdirSync(modelsDir(), { recursive: true });
-    worker = new Worker(WORKER, { eval: true, workerData: { model: EMBED_MODEL, dim: EMBED_DIM, cacheDir: modelsDir() } });
-    worker.unref(); // 검색 워커 때문에 프로세스가 안 끝나는 일이 없게
+    worker = new Worker(code, { eval: true, workerData: { model: EMBED_MODEL, dim: EMBED_DIM, cacheDir: modelsDir() } });
     ready = new Promise((resolve) => {
       worker!.on("message", (m: { type?: string; message?: string; id?: number; data?: Float32Array | null }) => {
         if (m.type === "ready") {
@@ -101,6 +102,27 @@ function workerEmbedder(): Embedder {
         waiting.clear();
       });
     });
+    // 듣기를 다 붙인 뒤에 놓는다. Node 22에서는 message 듣기를 처음 붙일 때 워커가 다시 붙잡혀서(ref),
+    // 듣기 전에 unref()를 부르면 아무 소용이 없고 워커가 떠 있는 한 프로세스가 안 끝났다 (H19).
+    // 놓은 워커는 아무도 안 기다릴 때 프로세스를 붙잡지 않는다. 기다리는 passages가 있는 동안만 hold가 다시 붙잡는다.
+    worker.unref();
+  };
+  // 기다리는 passages 수. 하나라도 있으면 워커를 붙잡아(ref) 답이 오기 전에 프로세스가 끝나지 않게 하고, 다 끝나면 놓는다.
+  // query는 동기(Atomics.wait)라 붙잡을 필요가 없다. 붙잡기와 놓기는 던지지 않는다
+  let inflight = 0;
+  const hold = () => {
+    try {
+      if (inflight++ === 0) worker?.ref();
+    } catch {
+      /* 붙잡기가 실패해도 검색 길로 안 던진다 */
+    }
+  };
+  const release = () => {
+    try {
+      if (--inflight === 0) worker?.unref();
+    } catch {
+      /* 놓기가 실패해도 검색 길로 안 던진다 */
+    }
   };
 
   return {
@@ -117,14 +139,19 @@ function workerEmbedder(): Embedder {
     },
     async passages(texts) {
       start();
-      if (!(await ready) || !worker || !texts.length) return texts.length ? null : [];
-      const id = ++seq;
-      const data = await new Promise<Float32Array | null>((resolve) => {
-        waiting.set(id, resolve);
-        worker!.postMessage({ id, texts: texts.map((t) => `passage: ${t}`) });
-      });
-      if (!data) return null;
-      return texts.map((_, i) => data.slice(i * EMBED_DIM, (i + 1) * EMBED_DIM));
+      hold();
+      try {
+        if (!(await ready) || !worker || !texts.length) return texts.length ? null : [];
+        const id = ++seq;
+        const data = await new Promise<Float32Array | null>((resolve) => {
+          waiting.set(id, resolve);
+          worker!.postMessage({ id, texts: texts.map((t) => `passage: ${t}`) });
+        });
+        if (!data) return null;
+        return texts.map((_, i) => data.slice(i * EMBED_DIM, (i + 1) * EMBED_DIM));
+      } finally {
+        release();
+      }
     },
   };
 }

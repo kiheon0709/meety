@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { CanvasSpec, Evidence } from "@/lib/live/contract";
 
-const MAX = { items: 6, rows: 8, points: 8, data: 8, lines: 6, str: 240 };
+const MAX = { items: 6, rows: 8, points: 8, data: 8, lines: 6, columns: 4, cells: 4, str: 240 };
 const s = z.string().max(MAX.str);
 const ev = z.object({ label: s, quote: s.optional(), nodeId: s.optional(), docId: s.optional(), loc: s.optional() });
 const cell = z.union([s, z.number()]);
@@ -12,8 +12,14 @@ const SPEC = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("compare"), title: s, aLabel: s, bLabel: s, rows: z.array(z.object({ label: s, a: cell, b: cell })).min(1) }),
   z.object({ kind: z.literal("timeline"), title: s, points: z.array(z.object({ date: s, label: s, current: z.boolean().optional() })).min(1) }),
   z.object({ kind: z.literal("text"), title: s, lines: z.array(s) }),
+  z.object({ kind: z.literal("table"), title: s, columns: z.array(s).min(1), rows: z.array(z.object({ label: s, cells: z.array(cell) })).min(1), pick: s.optional() }),
 ]);
-const KINDS = ["evidence", "compare", "timeline", "bar", "flow", "text"];
+const KINDS = ["evidence", "compare", "timeline", "bar", "flow", "text", "table"];
+
+// 채점판 (제안 역할: 안마다 기준별 점수). 두뇌 11차가 보낼 꼴로 화면이 먼저 받을 준비를 해 둔다.
+// contract.ts의 CanvasSpec에 들기 전까지 화면 쪽 타입. 리듀서(state.ts)는 CanvasSpec으로 들고 있다가 LiveCard가 kind로 가른다
+export type TableSpec = { kind: "table"; title: string; columns: string[]; rows: { label: string; cells: (string | number)[] }[]; pick?: string };
+export type ScreenCanvas = CanvasSpec | TableSpec;
 
 // 검증 전에 배열을 자르고 긴 글을 줄인다 (zod가 아주 큰 배열에서 메모리를 많이 쓰는 문제가 있어 미리)
 function cap(x: Record<string, unknown>) {
@@ -37,7 +43,7 @@ export function checkCanvas(x: unknown): CanvasSpec | null {
   }
   if (c.kind === "flow") return { kind: "text", title, lines: [] }; // v2: Mermaid strict + parse 선검증 뒤
   const r = SPEC.safeParse(c);
-  if (r.success) return r.data as CanvasSpec;
+  if (r.success) return r.data as CanvasSpec; // table도 여기로 나간다 (위 TableSpec 참고)
   return title ? { kind: "text", title, lines: [] } : null;
 }
 

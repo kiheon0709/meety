@@ -67,11 +67,11 @@ describe("두뇌 splitSpeak → 화면 줄", () => {
       if (ev.type === "speak") said.push({ actionId: ev.actionId, text: ev.sentences.join(" ") });
       if (ev.type !== "status" && ev.type !== "latency") c.onAgent(ev as never);
     });
-    onUtterance(m, { id: 1, t0: 0, t1: 1, text: "미티야 끼어들기 강도는 몇 단계로 정했었지?", speaker: "기헌" }); // 짧은 말엔 한 문장이라 길게
+    onUtterance(m, { id: 1, t0: 0, t1: 1, text: "미티야 끼어들기 강도는 몇 단계로 정했는지 정리해 줘", speaker: "기헌" }); // 짧은 말엔 한 문장이라 길게 · 부탁이라 받침말 "네,"
     await sleep(150);
     onUtterance(m, { id: 2, t0: 2, t1: 3, text: "미티야 그리고 서비스 이름은?", speaker: "기헌" });
     await sleep(2500);
-    expect(said.map((x) => x.text)).toEqual(["기록 좀 볼게요.", "세 단계예요.", "상·중·하로 나뉘어요.", "갈피예요."]);
+    expect(said.map((x) => x.text)).toEqual(["네,", "세 단계예요.", "상·중·하로 나뉘어요.", "갈피예요."]);
     const sounds = log.filter((l) => l.kind === "first_sound").map((l) => (l.data as { actionId: string }).actionId);
     expect(sounds).toEqual(said.map((x) => x.actionId));
   });

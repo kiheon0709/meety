@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // 음성 서버 파이썬 가상환경 (설치된 패키지 안의 JS)
     "voice/.venv/**",
+    // 에이전트 워크트리와 문 전용 자리 (본 폴더 린트가 남의 작업 사본까지 훑지 않게)
+    ".claude/**",
   ]),
 ]);
 

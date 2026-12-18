@@ -232,9 +232,10 @@ describe("부름·설정 꼴 (10/31 WV 채점에서)", async () => {
 
 describe("첫 구 흘리기", async () => {
   const { firstPhrase } = await import("../../src/lib/live/meeting");
-  it("쉼표·물음표 뒤 또는 10자 넘은 어절 경계까지, 짧으면 아직", () => {
+  it("쉼표·물음표·마침표 뒤까지, 없으면 아직 (11/10: 어절 경계에서 자르면 문장 한가운데가 끊김)", () => {
     expect(firstPhrase("아 그거요, 준영 님이 찍기로 했어요")).toBe("아 그거요,");
-    expect(firstPhrase("시연 영상은 준영 님이 찍기로")).toBe("시연 영상은 준영 님이");
+    expect(firstPhrase("시연 영상은 준영 님이 찍기로")).toBeNull();
+    expect(firstPhrase("기록에는 대회 마감 날짜가 없어요. 발표는")).toBe("기록에는 대회 마감 날짜가 없어요.");
     expect(firstPhrase("시연 영상은")).toBeNull();
   });
 });
@@ -251,6 +252,29 @@ describe("미티 자기소개 지식 (11/1 기헌)", async () => {
     expect(MEETY_SELF).toContain("웹에서 찾아 출처와 함께 화면 카드로");
     expect(MEETY_SELF).not.toMatch(/못 하는 것:[^\n]*웹 검색/);
     for (const s of ["참여도 다이얼 0~10", "조용히 해", "화면에서 한 번 확인", "확정한 것만", "1:1 회의", "등록한 목소리", "AI라는 걸 숨기지 않는다"]) expect(MEETY_SELF).toContain(s);
+  });
+  it("11/14: 하는 일의 앞머리는 같이 이야기·찾아 주기·부르면 답·빠진 것 묻기·정리, 받아 적기·어긋남은 '그 밖에' — 디스코드, 제 목소리 끊김은 제 탓, 잘못 받아쓴 낱말", async () => {
+    const work = MEETY_SELF.split("\n").find((l) => l.startsWith("- 회의 중에 하는 일"))!;
+    const at = (x: string) => work.indexOf(x);
+    expect(at("같이 이야기하며 아이디어")).toBeGreaterThan(0);
+    expect(at("웹과 팀 자료에서 바로 찾아")).toBeGreaterThan(at("같이 이야기하며"));
+    expect(at("그 밖에")).toBeGreaterThan(at("정한 것과 할 일을 정리"));
+    expect(at("지난 결정과 어긋나면")).toBeGreaterThan(at("그 밖에")); // 지우지 않고 뒤로
+    expect(at("받아 적고")).toBeGreaterThan(at("그 밖에"));
+    expect(MEETY_SELF).toContain("디스코드 음성 채널에도 들어갈 수 있다");
+    expect(MEETY_SELF).toContain("남의 기기 탓으로 돌리지 말고");
+    const { MISHEARD } = await import("../../src/lib/live/prompts");
+    expect(ANSWER_SYSTEM).toContain(MISHEARD);
+    expect(SOLO_SYSTEM).toContain(MISHEARD);
+  });
+  it("11/14: 베타 판(MEETY_EPHEMERAL=1) 데이터 줄은 받아쓰기 회사·모델 회사·지우는 때로, 회사 이름은 안내 창으로 (안내 창과 같은 사실), 아니면 전처럼", async () => {
+    const { selfDataLine } = await import("../../src/lib/live/prompts");
+    const beta = selfDataLine({ MEETY_EPHEMERAL: "1", MEETY_EPHEMERAL_RESULT_HOURS: "24", MEETY_EPHEMERAL_TEAM_HOURS: "48" } as unknown as NodeJS.ProcessEnv);
+    for (const x of ["받아쓰기와 미티 목소리를 맡은 회사", "AI 모델 회사", "안내 창", "회의 정리가 끝나면 바로 지우고", "1일 뒤", "2일 지나면", "전부 지울"]) expect(beta).toContain(x);
+    expect(beta).not.toMatch(/Soniox|Anthropic|OpenRouter/); // 11/14 기헌: 미티 말에선 회사 이름을 대지 않고 안내 창을 가리킨다
+    expect(beta).not.toContain("이 노트북");
+    expect(beta).not.toContain("이 컴퓨터에만");
+    expect(selfDataLine({} as unknown as NodeJS.ProcessEnv)).toContain("이 노트북 안에서");
   });
   it("자기소개 한 줄(100자 안쪽)은 소리 길이 상한에 안 잘린다", () => {
     const line = "저는 회의에 같이 앉는 AI 팀원 미티예요, 지난 결정과 어긋나면 짚고 할 일과 마감을 챙기고 부르면 답해요. 더 궁금한 거 있어요?";
@@ -345,5 +369,17 @@ describe("웹 군말·단위 (11/2 S6 상황 5)", async () => {
     for (const s of ["회의 AI 시장 규모는 이 기록에 없어요. 웹에서 찾아볼게요.", "한번 찾아볼게요.", "업계 평균은 자료에 없어요.", "웹에서 찾아볼까요?"]) expect(isWebFiller(s)).toBe(true);
     for (const s of ["세 단계예요.", "기록엔 없는데, 제 생각엔 웹이 먼저예요."]) expect(isWebFiller(s)).toBe(false);
     expect(WEB_SYSTEM).toContain("바꾸는 과정·원래 표기");
+  });
+});
+
+describe("부름 첫 문장 사실 검사 (11/10)", () => {
+  it("첫 문장의 숫자·요일·따옴표 속 이름이 기록이나 물음에 있으면 통과, 없으면 걸린다", async () => {
+    const { leadFactsOk, FACT_ONLY_LEAD } = await import("../../src/lib/live/rules");
+    const ctx = "10월 10일 회의: 서비스 이름은 '갈피'로 정함. 발표는 20일 수요일.";
+    expect(leadFactsOk("발표는 20일 수요일이에요.", ctx)).toBe(true);
+    expect(leadFactsOk("이름은 '갈피'예요.", ctx)).toBe(true);
+    expect(leadFactsOk("마감은 11월 7일이에요.", ctx)).toBe(false);
+    expect(leadFactsOk("목요일로 정했어요.", ctx)).toBe(false);
+    expect(FACT_ONLY_LEAD).toContain("기록엔 없어요");
   });
 });

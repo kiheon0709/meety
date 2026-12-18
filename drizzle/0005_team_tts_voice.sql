@@ -1,0 +1,1 @@
+ALTER TABLE "teams" ADD COLUMN "tts_voice" text;

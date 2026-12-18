@@ -1,0 +1,21 @@
+# 미티 음성 서버 (Fly.io 도쿄). 밖으로 안 연다: 작업자만 meety-voice.internal:8804로 붙는다
+# voice 폴더에서: fly deploy . --config ../deploy/fly/voice.toml --dockerfile Dockerfile   (짓는 문맥이 voice 폴더라서)
+# 실제로 올려 보지는 않았다 (11/13)
+app = "meety-voice"
+primary_region = "nrt"
+
+[env]
+  MEETY_EPHEMERAL = "1"
+  MEETY_TTS = "soniox"
+  SONIOX_TTS_VOICE = "Jiwoo" # 한국어 화자 (Nina는 영어 화자). 팀마다는 설정에서 Jiwoo, Hyunwoo
+  VOICE_EARLY_IDENT_S = "0.05" # 긴 말 확정 106~132ms 앞당김 (docs/plan/latency-500-2026-11-13.md 9장)
+  OMP_NUM_THREADS = "1"
+
+# Fly 안쪽 망(IPv6)에서 듣게 :: 로. http_service가 없으니 밖에서는 안 닿는다
+[processes]
+  app = "uvicorn server:app --host :: --port 8804"
+
+[[vm]]
+  # 말 끝 판단과 화자 구분을 이 CPU에서 한다. 회의 10개면 2코어 이상 (docs/plan/realtime-ops.md)
+  size = "performance-2x"
+  memory = "4gb"

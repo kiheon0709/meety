@@ -102,6 +102,14 @@ describe("회의 기록 만들기 (liveRecordFrom)", () => {
       participation: 5,
       roles: {},
       docIds: ["d1"],
+      utts: [{ id: 7, text: "영상은 5분으로 하죠." }, { id: 8, text: "네 좋아요." }, { id: 9, text: "발표는 목요일로 해요." }],
+      cards: [{ cardId: "c1", title: "영상", from: "3분", to: "5분", evidence: [{ label: "지금 회의", quote: "네 좋아요." }] }],
+      cands: [
+        { kind: "conflict", state: "spoken", said: "목요일 발표", against: "수요일로 정함", uttId: 9, nodeIds: ["n3"] },
+        { kind: "conflict", state: "dropped", said: "버린 것", against: "x", uttId: 8, nodeIds: [] },
+      ],
+      summary: "영상 길이를 정함",
+      stateText: "",
       events: [
         ev({ type: "speak", actionId: "a1", kind: "conflict", text: "10월 1일에 정했어요", sentences: [], evidence: [{ label: "회의 1", quote: "q" }] }),
         ev({ type: "speak", actionId: "a1", kind: "conflict", text: "중복", sentences: [], evidence: [] }),
@@ -121,5 +129,10 @@ describe("회의 기록 만들기 (liveRecordFrom)", () => {
     expect(r.meety[2].to).toBe("태은");
     expect(r.checklist[0]).toMatchObject({ status: "done", quote: "1번부터" });
     expect(r.docIds).toEqual(["d1"]);
+    // 회의 중 결과(11/10): 세션 발화 번호(1부터)에 묶어 회의 뒤 정리의 길잡이로
+    expect(r.digest).toEqual({ summary: "영상 길이를 정함", cards: [{ title: "영상", from: "3분", to: "5분", idxs: [2] }], conflicts: [{ said: "목요일 발표", against: "수요일로 정함", idxs: [3], nodeIds: ["n3"] }] });
+    const { digestText } = await import("../src/lib/live/record");
+    expect(digestText(r.digest)).toContain("- 영상: 3분 → 5분 [2]");
+    expect(digestText(undefined)).toBe("");
   });
 });

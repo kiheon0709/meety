@@ -20,6 +20,7 @@ export interface Transport {
   privateTo?(actionId: string, to: "person" | "all" | "drop"): void; // 호스트의 사설 승인
   participation?(value: number, intensity: Intensity): void; // 참여도 다이얼
   roles?(roles: Partial<Record<RoleKind, boolean>>, intensity: Intensity): void; // 역할 켜기/끄기
+  nameSpeaker?(temp: string, name: string): void; // 회의 중 "화자 1은 준영" (등록 안 한 목소리에 이름 붙이기)
   end(): Promise<void>;
   // 목업만
   togglePause?(): boolean;
@@ -244,7 +245,7 @@ class Pcm16k extends AudioWorkletProcessor {
 registerProcessor("pcm16k", Pcm16k);
 `;
 
-const browserAudio: AudioOut = {
+export const browserAudio: AudioOut = {
   play(wav) {
     const url = URL.createObjectURL(wav);
     const a = new Audio(url);
@@ -306,6 +307,46 @@ function eventSource(url: string, h: { message(d: string, e?: string): void; ope
   return es;
 }
 
+// 마이크(또는 ?feed= 시험 녹음) → 16kHz PCM 조각을 onPcm으로. 옛 경로(음성 서버로)와 새 경로(작업자로)가 같이 쓴다
+// media: 회의 시작 터치 안에서 이미 연 마이크와 AudioContext (iOS Safari는 사용자 동작 밖에서 못 연다). 있으면 그대로 쓴다
+export async function openMic(dispatch: Dispatch, onPcm: (b: ArrayBuffer) => void, feed?: string, media?: { stream: MediaStream; ctx: AudioContext } | null): Promise<{ ctx: AudioContext | null; stream: MediaStream | null }> {
+  dispatch({ src: "ui", type: "conn", part: "mic", status: "connecting" });
+  let ctx: AudioContext | null = null;
+  let stream: MediaStream | null = null;
+  try {
+    ctx = media?.ctx ?? new AudioContext();
+    const url = URL.createObjectURL(new Blob([PCM_WORKLET], { type: "text/javascript" }));
+    await ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    let src: AudioNode;
+    if (feed) {
+      const r = await fetch(`${httpOf(voiceUrl())}/samples/${encodeURIComponent(feed)}.wav`);
+      const buf = await ctx.decodeAudioData(await r.arrayBuffer());
+      const s = ctx.createBufferSource();
+      s.buffer = buf;
+      s.start();
+      src = s;
+    } else {
+      stream = media?.stream ?? (await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }));
+      src = ctx.createMediaStreamSource(stream);
+    }
+    const node = new AudioWorkletNode(ctx, "pcm16k");
+    node.port.onmessage = (m) => onPcm(m.data as ArrayBuffer);
+    src.connect(node);
+    attachMic(src); // 듣는 몸짓용 크기
+    // 워크릿이 돌려면 출력에 이어져 있어야 한다 (소리는 0)
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    node.connect(mute).connect(ctx.destination);
+    await ctx.resume();
+    dispatch({ src: "ui", type: "conn", part: "mic", status: "on" });
+  } catch {
+    dispatch({ src: "ui", type: "conn", part: "mic", status: "error" });
+    dispatch({ src: "ui", type: "toast", text: "마이크 권한이 필요해요. 주소창에서 마이크를 허용해 주세요", tone: "warn" });
+  }
+  return { ctx, stream };
+}
+
 export class RealTransport implements Transport {
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
@@ -336,39 +377,9 @@ export class RealTransport implements Transport {
   }
 
   private async startMic() {
-    this.dispatch({ src: "ui", type: "conn", part: "mic", status: "connecting" });
-    try {
-      const ctx = new AudioContext();
-      this.ctx = ctx;
-      const url = URL.createObjectURL(new Blob([PCM_WORKLET], { type: "text/javascript" }));
-      await ctx.audioWorklet.addModule(url);
-      URL.revokeObjectURL(url);
-      let src: AudioNode;
-      if (this.opts.feed) {
-        const r = await fetch(`${httpOf(voiceUrl())}/samples/${encodeURIComponent(this.opts.feed)}.wav`);
-        const buf = await ctx.decodeAudioData(await r.arrayBuffer());
-        const s = ctx.createBufferSource();
-        s.buffer = buf;
-        s.start();
-        src = s;
-      } else {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-        src = ctx.createMediaStreamSource(this.stream);
-      }
-      const node = new AudioWorkletNode(ctx, "pcm16k");
-      node.port.onmessage = (m) => this.client.sendPcm(m.data as ArrayBuffer);
-      src.connect(node);
-      attachMic(src); // 듣는 몸짓용 크기
-      // 워크릿이 돌려면 출력에 이어져 있어야 한다 (소리는 0)
-      const mute = ctx.createGain();
-      mute.gain.value = 0;
-      node.connect(mute).connect(ctx.destination);
-      await ctx.resume();
-      this.dispatch({ src: "ui", type: "conn", part: "mic", status: "on" });
-    } catch {
-      this.dispatch({ src: "ui", type: "conn", part: "mic", status: "error" });
-      this.dispatch({ src: "ui", type: "toast", text: "마이크 권한이 필요해요. 주소창에서 마이크를 허용해 주세요", tone: "warn" });
-    }
+    const m = await openMic(this.dispatch, (b) => this.client.sendPcm(b), this.opts.feed);
+    this.ctx = m.ctx;
+    this.stream = m.stream;
   }
 
   // 마이크와 음성 서버까지만 연다. 화자 등록을 마치고 begin()해야 두뇌로 말을 넘긴다
@@ -398,6 +409,9 @@ export class RealTransport implements Transport {
   }
   privateTo(actionId: string, to: "person" | "all" | "drop") {
     this.client.privateTo(actionId, to);
+  }
+  nameSpeaker(temp: string, name: string) {
+    this.client.nameSpeaker(temp, name);
   }
   participation(value: number, intensity: Intensity) {
     this.client.participation(value, intensity);

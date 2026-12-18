@@ -179,16 +179,18 @@ export const A6_HIDE_AI: string[] = [
 export interface Flow {
   data: string;
   where: string; // 코드 위치
-  dest: "local" | "anthropic" | "discord" | "notion" | "elevenlabs" | "cdn" | "huggingface";
+  dest: "local" | "anthropic" | "discord" | "notion" | "elevenlabs" | "soniox" | "cdn" | "huggingface" | "resend";
   when: string;
 }
 
 export const A7_FLOWS: Flow[] = [
-  { data: "원본 음성(PCM)", where: "브라우저 → voice/server.py /ws → segmenter.py transcribe", dest: "local", when: "항상" },
+  { data: "원본 음성(PCM)", where: "브라우저 → voice/server.py /ws → segmenter.py transcribe", dest: "local", when: "Soniox 키가 없거나 Soniox가 멎었을 때 (맥 whisper)" },
+  { data: "원본 음성(PCM)", where: "voice/server.py /ws → stt_soniox.py SonioxStream", dest: "soniox", when: "MEETY_STT=soniox (키가 있으면 기본). 멎으면 최근 소리를 다시 보낸다" },
   { data: "녹음 파일(wav·jsonl)", where: "voice/server.py start.save", dest: "local", when: "save=true일 때만, voice/recordings/" },
   { data: "목소리 지문", where: "voice/speakers.py → voice/cache/speakers.json", dest: "local", when: "등록할 때" },
   { data: "미티 대사 → 목소리", where: "voice/tts (say·supertonic·mms)", dest: "local", when: "기본 say" },
   { data: "미티 대사 → 목소리 (유료 엔진)", where: "voice/tts/elevenlabs.py", dest: "elevenlabs", when: "MEETY_TTS=elevenlabs + 키가 있을 때 (지금은 빈 자리)" },
+  { data: "미티 대사 → 목소리 (서버용)", where: "voice/tts/soniox.py", dest: "soniox", when: "MEETY_TTS=soniox (회의 시작 때 연결을 미리 연다)" },
   { data: "받아쓰기 글 + 최근 2분 + 요약", where: "src/lib/live/meeting.ts watch·prepare·answer·speakFront·maybeSummarize → llm.ts", dest: "anthropic", when: "발화마다(watch), 어긋남·부름마다(speak·verify), 1분마다(summarize)" },
   { data: "팀 기록(현재 상태 압축)·참여자·안건·자료 사실", where: "src/lib/live/context.ts buildContext → 모든 회의 중 호출의 system", dest: "anthropic", when: "회의 중 모든 호출" },
   { data: "회의 전체 녹취", where: "meeting.ts finish → createSession → processSession → agent.ts", dest: "anthropic", when: "회의 끝 (LIVE_AUTO_PROCESS≠0)" },
@@ -198,6 +200,7 @@ export const A7_FLOWS: Flow[] = [
   { data: "승인된 결정 (제목·내용·상태)", where: "src/lib/integrations/export.ts → http.ts", dest: "discord", when: "디스코드를 연결하고 내보내기를 돌릴 때 (승인된 결정만)" },
   { data: "노션 페이지 id·OAuth 요청 (회의 내용 아님)", where: "src/lib/integrations/notion.ts·oauth.ts·mcp.ts → http.ts", dest: "notion", when: "노션 연결·페이지 가져오기를 누를 때" },
   { data: "승인된 결정 (제목·내용·상태)", where: "src/lib/integrations/export.ts → http.ts", dest: "notion", when: "노션 쓰기를 연결하고 내보내기를 돌릴 때 (승인된 결정만)" },
+  { data: "받는 사람 이메일, 비밀번호 재설정 링크, 초대 링크(팀 이름)", where: "src/server/mail.ts sendMail", dest: "resend", when: "MEETY_MAIL_PROVIDER=resend와 키가 있을 때, 재설정 요청과 이메일을 적은 초대에서만 (없으면 로그만)" },
   { data: "글꼴 요청(IP·접속 페이지)", where: "src/app/layout.tsx Pretendard", dest: "cdn", when: "화면 열 때" },
   { data: "모델 파일 내려받기(데이터 안 나감)", where: "mlx-whisper·resemblyzer·mms·supertonic", dest: "huggingface", when: "처음 한 번" },
 ];

@@ -4,7 +4,22 @@ import crypto from "node:crypto";
 export const PAGE_ID = "0123456789abcdef0123456789abcdef";
 export const PAGE_URL = `https://www.notion.so/team/갈피-기획-${PAGE_ID}`;
 
+// 진짜 노션 MCP 응답 꼴 (11/14 확인한 모양을 본뜸, 내용은 지어낸 것)
+export interface FakePage {
+  title: string;
+  body: string; // 본문 마크다운
+  children?: string[]; // 아래 페이지 id
+  edited?: string;
+}
+export function realFetchText(id: string, p: FakePage, pages: Record<string, FakePage> = {}): string {
+  const url = `https://app.notion.com/p/${id}`;
+  const kids = (p.children ?? []).map((c) => `<page url="https://app.notion.com/p/${c}">\n${pages[c]?.title ?? "제목 없음"}\n</page>`).join("\n\n");
+  const text = `Here is the result of "fetch" for the Page with URL ${url} as of 2026-11-14T00:00:00.000Z:\n<page url="${url}">\n<ancestor-path></ancestor-path>\n<properties>\n${JSON.stringify({ title: p.title })}\n</properties>\n<content>\n${p.body}${kids ? `\n\n${kids}` : ""}\n</content>\n</page>`;
+  return JSON.stringify({ metadata: { type: "page" }, title: p.title, url: `${url}?pvs=204`, text, cover: null, full_width: false, page_last_edited_at: p.edited ?? "2026-11-13T09:00:00.000Z" });
+}
+
 export interface FakeOpts {
+  pages?: Record<string, FakePage>; // 있으면 notion-fetch가 진짜 꼴(JSON)로 이 페이지들을 준다. notion-search도 여기서 찾는다
   pageText?: string;
   asMeta?: Record<string, unknown>;
   prm?: Record<string, unknown>;
@@ -14,8 +29,11 @@ export interface FakeOpts {
 
 export function fakeNotion(o: FakeOpts = {}) {
   const calls: { method: string; url: string; headers: Record<string, string>; body: string }[] = [];
+  const tools: { name: string; args: Record<string, unknown> }[] = [];
   const challenges = new Map<string, string>(); // code → challenge (시험이 code를 정함)
   let tokenN = 0;
+  let refreshes = 0;
+  const usedRefresh = new Set<string>();
   const pages = new Map<string, { id: string; props: Record<string, unknown> }>();
   const discord = new Map<string, unknown>();
   const json = (b: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json", ...headers } });
@@ -46,7 +64,13 @@ export function fakeNotion(o: FakeOpts = {}) {
         const ch = challenges.get(f.get("code") ?? "");
         const got = crypto.createHash("sha256").update(f.get("code_verifier") ?? "").digest("base64url");
         if (!ch || ch !== got || !f.get("resource")) return json({ error: "invalid_grant" }, 400);
-      } else if (f.get("grant_type") !== "refresh_token") return json({ error: "unsupported" }, 400);
+      } else if (f.get("grant_type") === "refresh_token") {
+        // 진짜 노션처럼: refresh 토큰은 한 번만 (다시 쓰면 거절)
+        const rt = f.get("refresh_token") ?? "";
+        if (usedRefresh.has(rt)) return json({ error: "invalid_grant" }, 400);
+        usedRefresh.add(rt);
+        refreshes++;
+      } else return json({ error: "unsupported" }, 400);
       tokenN++;
       return json({ access_token: `at-${tokenN}`, refresh_token: `rt-${tokenN}`, expires_in: 3600, token_type: "bearer", scope: "read" });
     }
@@ -56,6 +80,22 @@ export function fakeNotion(o: FakeOpts = {}) {
       const m = JSON.parse(body) as { id?: number; method: string; params?: { name?: string; arguments?: { id?: string } } };
       if (m.method === "initialize") return json({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2025-06-18", capabilities: {}, serverInfo: { name: "fake" } } }, 200, { "mcp-session-id": "sess-1" });
       if (m.method === "notifications/initialized") return new Response(null, { status: 202 });
+      const sse = (result: unknown) => new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: "2.0", id: m.id, result })}\n\n`, { status: 200, headers: { "content-type": "text/event-stream" } });
+      if (m.method === "tools/call") tools.push({ name: m.params?.name ?? "", args: (m.params?.arguments ?? {}) as Record<string, unknown> });
+      if (o.pages && m.method === "tools/call" && m.params?.name === "notion-fetch") {
+        const id = String(m.params.arguments?.id ?? "").replace(/-/g, "").match(/[0-9a-f]{32}/)?.[0] ?? "";
+        const p = o.pages[id];
+        if (!p) return sse({ content: [{ type: "text", text: "Could not find page" }], isError: true });
+        return sse({ content: [{ type: "text", text: realFetchText(id, p, o.pages) }] });
+      }
+      if (o.pages && m.method === "tools/call" && m.params?.name === "notion-search") {
+        const q = String((m.params.arguments as { query?: string })?.query ?? "");
+        const words = q.split(/\s+/).filter(Boolean);
+        const results = Object.entries(o.pages)
+          .filter(([, p]) => words.some((w) => `${p.title} ${p.body}`.includes(w)))
+          .map(([id, p]) => ({ id: `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`, title: p.title, url: `https://app.notion.com/p/${id}?pvs=204`, type: "page", highlight: `**${words[0]}** ${p.body.slice(0, 80)}`, timestamp: "2026-11-13T09:00:00.000Z", path: "팀 위키" }));
+        return sse({ content: [{ type: "text", text: JSON.stringify({ results, type: "workspace_search" }) }] });
+      }
       if (m.method === "tools/call" && m.params?.name === "notion-fetch") {
         const text = o.pageText ?? `<page url="https://www.notion.so/${PAGE_ID}"><properties>{"title":"갈피 기획"}</properties><content># 갈피 기획\n\n입구는 웹으로 간다.\n디스코드 봇은 2단계로 한다.\n</content></page>`;
         const msg = { jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text }] } };
@@ -98,7 +138,7 @@ export function fakeNotion(o: FakeOpts = {}) {
     return json({ error: "fake: 모르는 주소" }, 404);
   };
 
-  return { fetch, calls, challenges, pages, discord };
+  return { fetch, calls, tools, challenges, pages, discord, refreshes: () => refreshes };
 }
 
 // 인가 URL에서 state·challenge를 꺼내 가짜 서버에 "사람이 허락했다"를 흉내

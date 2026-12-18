@@ -8,6 +8,7 @@
 - title: 점검 회의
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: conflict
 - agenda:
   1. 지난 결정 점검 — expected: []
 

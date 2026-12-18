@@ -8,6 +8,7 @@
 - title: 회의 6 — 미티 동작
 - participants: 기헌, 준영, 태은, 지호
 - intensity: mid
+- roles: conflict
 - agenda:
   1. 미티 동작 — expected: []
 - docIds: [current-plan]

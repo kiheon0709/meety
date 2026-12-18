@@ -35,7 +35,7 @@ export function TellBar({ spaceId, nodeId, commitId, placeholder, compact = fals
           required
           maxLength={300}
           disabled={pending}
-          placeholder={placeholder ?? "미티에게 말하기 — 예: 로고는 지호가 맡기로 했어 / 가격 안건은 무료로 가기로 하고 닫자"}
+          placeholder={placeholder ?? "미티에게 말하기. 예: 로고는 지호가 맡기로 했어 / 가격 안건은 무료로 가기로 하고 닫자"}
           className={`flex-1 min-w-0 ${compact ? "text-[13.5px] py-1.5" : "text-[15px] py-2"}`}
           autoComplete="off"
         />

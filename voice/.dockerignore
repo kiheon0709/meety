@@ -1,0 +1,15 @@
+.venv*
+cache
+recordings
+eval
+scenarios
+__pycache__
+*.pyc
+*.wav
+test_*.py
+fake_meeting.py
+replay.py
+tts_compare.py
+tts_worker.py
+setup_mlx.sh
+requirements-mlx.txt

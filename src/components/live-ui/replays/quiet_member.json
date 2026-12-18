@@ -1,0 +1,385 @@
+{
+ "title": "회의 11 — 발표 준비",
+ "participants": [
+  "기헌",
+  "준영",
+  "태은",
+  "지호"
+ ],
+ "participation": 5,
+ "at": 30,
+ "acts": [
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 1,
+    "t0": 1,
+    "t1": 2,
+    "text": "안녕하세요, 오늘 발표 준비 얘기 같이 해요.",
+    "speaker": "지호"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 2,
+    "t0": 2,
+    "t1": 3,
+    "text": "발표 첫 장 얘기로 넘어가 볼게요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 3,
+    "t0": 3,
+    "t1": 4,
+    "text": "시연 영상은 이렇게 해 보면 좋겠어요, 2번째 생각이에요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 4,
+    "t0": 4,
+    "t1": 5,
+    "text": "리허설 장소 얘기로 넘어가 볼게요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 5,
+    "t0": 5,
+    "t1": 6,
+    "text": "슬라이드 색은 이렇게 해 보면 좋겠어요, 4번째 생각이에요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 6,
+    "t0": 6,
+    "t1": 7,
+    "text": "질문 대비 얘기로 넘어가 볼게요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 7,
+    "t0": 7,
+    "t1": 8,
+    "text": "데모 순서은 이렇게 해 보면 좋겠어요, 6번째 생각이에요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 8,
+    "t0": 8,
+    "t1": 9,
+    "text": "마무리 멘트 얘기로 넘어가 볼게요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 9,
+    "t0": 9,
+    "t1": 10,
+    "text": "발표 시간은 이렇게 해 보면 좋겠어요, 8번째 생각이에요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 10,
+    "t0": 10,
+    "t1": 11,
+    "text": "발표 첫 장 얘기로 넘어가 볼게요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 11,
+    "t0": 11,
+    "t1": 12,
+    "text": "시연 영상은 이렇게 해 보면 좋겠어요, 10번째 생각이에요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 12,
+    "t0": 12,
+    "t1": 13,
+    "text": "리허설 장소 얘기로 넘어가 볼게요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 13,
+    "t0": 13,
+    "t1": 14,
+    "text": "슬라이드 색은 이렇게 해 보면 좋겠어요, 12번째 생각이에요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 14,
+    "t0": 14,
+    "t1": 15,
+    "text": "질문 대비 얘기로 넘어가 볼게요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 15,
+    "t0": 15,
+    "t1": 16,
+    "text": "데모 순서은 이렇게 해 보면 좋겠어요, 14번째 생각이에요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 16,
+    "t0": 16,
+    "t1": 17,
+    "text": "마무리 멘트 얘기로 넘어가 볼게요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 17,
+    "t0": 17,
+    "t1": 18,
+    "text": "발표 시간은 이렇게 해 보면 좋겠어요, 16번째 생각이에요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 18,
+    "t0": 18,
+    "t1": 19,
+    "text": "발표 첫 장 얘기로 넘어가 볼게요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 19,
+    "t0": 19,
+    "t1": 20,
+    "text": "시연 영상은 이렇게 해 보면 좋겠어요, 18번째 생각이에요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 20,
+    "t0": 20,
+    "t1": 21,
+    "text": "리허설 장소 얘기로 넘어가 볼게요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 21,
+    "t0": 21,
+    "t1": 22,
+    "text": "슬라이드 색은 이렇게 해 보면 좋겠어요, 20번째 생각이에요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 22,
+    "t0": 22,
+    "t1": 23,
+    "text": "질문 대비 얘기로 넘어가 볼게요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 23,
+    "t0": 23,
+    "t1": 24,
+    "text": "데모 순서은 이렇게 해 보면 좋겠어요, 22번째 생각이에요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 24,
+    "t0": 24,
+    "t1": 25,
+    "text": "마무리 멘트 얘기로 넘어가 볼게요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 25,
+    "t0": 25,
+    "t1": 26,
+    "text": "발표 시간은 이렇게 해 보면 좋겠어요, 24번째 생각이에요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 26,
+    "t0": 26,
+    "t1": 27,
+    "text": "발표 첫 장 얘기로 넘어가 볼게요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 27,
+    "t0": 27,
+    "t1": 28,
+    "text": "시연 영상은 이렇게 해 보면 좋겠어요, 26번째 생각이에요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 28,
+    "t0": 28,
+    "t1": 29,
+    "text": "리허설 장소 얘기로 넘어가 볼게요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 29,
+    "t0": 29,
+    "t1": 30,
+    "text": "슬라이드 색은 이렇게 해 보면 좋겠어요, 28번째 생각이에요.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 30,
+    "t0": 30,
+    "t1": 31,
+    "text": "질문 대비 얘기로 넘어가 볼게요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "private",
+    "actionId": "574a6ef2-dd4d-479c-b164-d7fd73da97b2",
+    "to": "지호",
+    "kind": "quiet_member",
+    "text": "지호님, 지금 얘기에 덧붙일 생각이 있으면 편하게 말하거나 미티에게 적어 주세요.",
+    "evidence": []
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 31,
+    "t0": 31,
+    "t1": 32,
+    "text": "데모 순서은 이렇게 해 보면 좋겠어요, 30번째 생각이에요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 32,
+    "t0": 32,
+    "t1": 33,
+    "text": "오늘은 여기까지.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "checklist",
+    "items": [],
+    "final": true,
+    "sessionId": "se_z3cbkeui"
+   }
+  }
+ ]
+}

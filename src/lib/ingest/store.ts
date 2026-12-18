@@ -97,3 +97,32 @@ export function displayPath(abs: string): string {
   const rel = path.relative(process.cwd(), abs);
   return (rel && !rel.startsWith("..") && !path.isAbsolute(rel) ? rel : abs).normalize("NFC");
 }
+
+// 파일 하나로 만든 생성물을 모두 지운다: 목록 줄, 사실 파일, 임베딩, 뽑기 캐시(같은 내용 해시). 지운 파일 수를 돌려준다.
+// 베타 판 지우기(src/server/retention.ts)와 팀 지우기가 쓴다. 원본 파일은 부르는 쪽이 지운다
+export function forgetFile(abs: string, contentHash?: string | null): number {
+  let n = 0;
+  const rm = (f: string) => {
+    if (!fs.existsSync(f)) return;
+    fs.rmSync(f, { force: true });
+    n++;
+  };
+  const rel = displayPath(abs);
+  const docs = readIndex();
+  const ids = new Set([docIdFor(rel), ...Object.values(docs).filter((d) => d.path === rel).map((d) => d.id)]);
+  for (const id of ids) {
+    rm(docFile(id));
+    const vecRoot = path.join(dataDir(), "vec");
+    if (fs.existsSync(vecRoot)) for (const m of fs.readdirSync(vecRoot)) rm(path.join(vecRoot, m, `${id}.json`));
+  }
+  if ([...ids].some((id) => docs[id])) {
+    for (const id of ids) delete docs[id];
+    writeJson(indexFile(), { docs });
+  }
+  if (contentHash) {
+    const dir = path.join(dataDir(), "cache");
+    const prefix = `${contentHash.slice(0, 24)}-`;
+    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (f.startsWith(prefix)) rm(path.join(dir, f));
+  }
+  return n;
+}

@@ -1,10 +1,12 @@
 // 연동이 밖으로 나가는 요청은 전부 여기를 지난다 (보안 security.md ⑫ — SSRF·리다이렉트).
 // 주소 검사는 IP를 직접 따지지 않고 "커넥터마다 정해진 공식 호스트 목록"만 허용한다:
 // https만, 기본 포트만, 사용자 정보 없는 주소만, 리다이렉트는 따라가지 않는다.
+import { MCP_CONNECTORS } from "./connectors";
+
 export type Connector = "notion" | "notion_api" | "discord";
 
 export const ALLOWED_HOSTS: Record<Connector, readonly string[]> = {
-  notion: ["mcp.notion.com"], // 공식 원격 MCP 서버 + 그 인가 서버 (05 §1-2)
+  notion: MCP_CONNECTORS.notion.hosts, // 공식 원격 MCP 서버 + 그 인가 서버 (connectors.ts)
   notion_api: ["api.notion.com"], // 되돌려 쓰기 REST
   discord: ["discord.com", "discordapp.com"], // 웹훅
 };

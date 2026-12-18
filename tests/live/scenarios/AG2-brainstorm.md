@@ -7,6 +7,7 @@
 - title: 시연 아이디어
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: suggest
 - mode: brainstorm
 - agenda:
   1. 시연 아이디어 — expected: []

@@ -1,0 +1,1 @@
+ALTER TABLE "teams" ADD COLUMN "live_seconds_used" integer DEFAULT 0 NOT NULL;

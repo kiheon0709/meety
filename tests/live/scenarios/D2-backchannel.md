@@ -11,6 +11,7 @@ S7 실제 녹음 E2E day2(10/30 16:29)의 꼴: 어긋난 제안 → "음, 일단
 - title: 두 번째 회의
 - participants: 기헌, 준영, 태은, 지호
 - intensity: mid
+- roles: conflict
 - agenda:
   1. 다시 볼 것 — expected: []
 

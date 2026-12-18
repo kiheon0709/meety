@@ -10,7 +10,7 @@
 - roles: suggest
 - agenda:
   1. 발표 첫 장 — expected: []
-- docIds: [current-plan]
+- docIds: [meety-plan]
 
 ## 대본
 

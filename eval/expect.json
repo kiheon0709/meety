@@ -1,0 +1,35 @@
+{
+  "_설명": "scripts/eval.ts 가 읽는 기대치. 예시 3회(깨끗한 것·노이즈)는 세 결정이 바뀐 길(주제·녹음 방식·이름)이 남아야 하고, 중복 항목이 없어야 한다. '한 번 봐주세요'는 실제 번복 수만큼만: 회의 2·3에는 합의 번복이 각 2개 있으므로 회의당 2개까지 정상.",
+  "cases": {
+    "clean": {
+      "files": [
+        "data/transcripts/01-kickoff.md",
+        "data/transcripts/02-pivot.md",
+        "data/transcripts/03-pricing.md"
+      ],
+      "min_chains": 3,
+      "max_dups": 0,
+      "max_pending_per_meeting": 2,
+      "min_resolved_questions": 2
+    },
+    "noisy": {
+      "files": [
+        "eval/noisy-01.md",
+        "eval/noisy-02.md",
+        "eval/noisy-03.md"
+      ],
+      "min_chains": 2,
+      "max_dups": 0,
+      "max_pending_per_meeting": 2,
+      "min_resolved_questions": 1
+    },
+    "long": {
+      "files": [
+        "eval/long-01.md"
+      ],
+      "min_decisions": 3,
+      "max_pending_per_meeting": 1,
+      "max_dups": 0
+    }
+  }
+}

@@ -123,7 +123,16 @@ export interface LiveRecord {
   participation?: number;
   roles?: Record<string, boolean>;
   docIds?: string[];
-  meety: { kind: string; channel: "speak" | "hand" | "card" | "private"; text: string; to?: string; evidence?: { label: string; quote?: string }[] }[];
+  // canvas: 그때 화면에 띄운 카드 (리서치의 수치와 출처, 기준표 compare 등). 11/10 뒤 회의만
+  meety: { kind: string; channel: "speak" | "hand" | "card" | "private"; text: string; to?: string; evidence?: { label: string; quote?: string }[]; canvas?: import("./live/contract").CanvasSpec }[];
+  // 회의 중에 두뇌가 이미 정리한 것 (11/10): 회의 뒤 정리가 녹취를 처음부터 다시 읽지 않고 이걸 길잡이로 쓴다. idxs는 세션 발화 번호
+  digest?: LiveDigest;
+}
+export interface LiveDigest {
+  summary?: string; // 굴러가는 요약 (앞부분)
+  state?: string; // 상태 메모 (주제·정한 것·열린 것·할 일)
+  cards: { title: string; from?: string; to: string; idxs: number[] }[]; // 회의 중 합의 카드
+  conflicts: { said: string; against: string; idxs: number[]; nodeIds?: string[] }[]; // 미티가 짚은(말했거나 손든) 어긋남, nodeIds: 어긋난 HEAD 결정
 }
 
 // 근거 조각 종류 (knowledge-design §1-3). 지금 넣는 것: utterance·doc_chunk·page. 나머지는 연동이 생기면.

@@ -1,16 +1,19 @@
 // 시나리오 A 회의 4 리허설: 정리가 "일요일(11/1)"을 쓰면 근거 확인이 "녹취에 11/1 없음"으로 버리고(4번 중 2번 재현),
 // 동의가 있어도 제안/합의가 실행마다 갈리던 것 — 모델 없이 결정적으로 확인한다.
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { annotateDates } from "../src/lib/date";
 import { promoteAgreed } from "../src/lib/service";
 import type { AgentCommit } from "../src/lib/agent";
+import { setLlm, type CallInput, type LlmFn } from "../src/lib/live/llm";
 
-const parse = vi.fn();
-vi.mock("@anthropic-ai/sdk", () => ({
-  default: class {
-    messages = { parse };
-  },
-}));
+// 정리 단계도 라우터(call)로 부른다. 가짜 모델이 받은 요청을 남기고 정해 둔 답을 돌려준다
+const sent: CallInput<never>[] = [];
+let reply: unknown = null;
+setLlm((async (role, input) => {
+  sent.push(input as CallInput<never>);
+  return { text: JSON.stringify(reply), out: reply, stat: { role, model: "fake", ms: 1, input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0 } };
+}) as LlmFn);
+afterAll(() => setLlm(null));
 
 const LINES: [string, string][] = [
   ["준영", "녹음은 그냥 붙여넣기만 받죠. 브라우저 녹음은 빼고요."],
@@ -59,20 +62,22 @@ describe("요일·상대 날짜를 회의 날짜로 계산해 덧붙이기", () 
 describe("근거 확인이 날짜 표시를 본다", () => {
   it("verifyCommits 녹취에 [일요일 = 11/1(일)]이 들어간다", async () => {
     const { verifyCommits } = await import("../src/lib/agent");
-    parse.mockResolvedValueOnce({ parsed_output: { drops: [], review_overrides: [] }, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn" });
+    reply = { drops: [], review_overrides: [] };
     const r = await verifyCommits({ head: [], utterances: utts(), commits: [commit("agreed")], heldAt: "2026-10-30" });
-    const sent = parse.mock.calls.at(-1)![0];
-    expect(sent.messages[0].content).toContain("[9] 태은: 리허설은 일요일 저녁에 한 번 해요. [일요일 = 11/1(일)]");
-    expect(sent.system).toContain("회의 날짜로 계산한 것이라 근거로 친다");
+    const last = sent.at(-1)!;
+    expect(last.user).toContain("[9] 태은: 리허설은 일요일 저녁에 한 번 해요. [일요일 = 11/1(일)]");
+    expect(last.system[0]).toContain("회의 날짜로 계산한 것이라 근거로 친다");
     expect(r.commits).toHaveLength(1);
   });
   it("extractCommits 녹취에도 같은 표시", async () => {
     const { extractCommits } = await import("../src/lib/agent");
-    parse.mockResolvedValueOnce({ parsed_output: { commits: [] }, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn" });
+    reply = { commits: [] };
     await extractCommits({ head: [], utterances: utts(), sessionTitle: "회의 4", heldAt: "2026-10-30" });
-    const sent = parse.mock.calls.at(-1)![0];
-    expect(sent.messages[0].content).toContain("[일요일 = 11/1(일)]");
-    expect(sent.system[0].text).toContain("원문 표현을 남긴 채");
+    const last = sent.at(-1)!;
+    expect(last.user).toContain("[일요일 = 11/1(일)]");
+    expect(last.system[0]).toContain("원문 표현을 남긴 채");
+    // 정리 모델은 라우터에 모델 하나로 고정해서 부른다 (Opus, effort high)
+    expect(last.choice).toMatchObject({ id: "opus-5.5", effort: "high" });
   });
 });
 

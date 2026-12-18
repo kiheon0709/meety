@@ -144,6 +144,43 @@ class HintEcho(unittest.TestCase):
         self.assertEqual(heard(t, None), t)
 
 
+class SileroLike(FakeVAD):
+    """silero처럼 쉼이 min_silence 이어지면 end = 조용해진 표본 + pad - 한 프레임."""
+
+    def __init__(self, pauses, pad=0.1, silence=0.2):
+        super().__init__(pauses=pauses)
+        self.pad, self.silence = pad, silence
+
+    def __call__(self, frame):
+        e = super().__call__(frame)
+        if e is None and self.speaking and self.temp_end and self.current_sample - self.temp_end >= self.silence * SR:
+            end = self.temp_end + int(self.pad * SR) - FRAME
+            self.speaking, self.temp_end = False, 0
+            return {"end": end}
+        return e
+
+
+class EarlyQuiet(unittest.TestCase):
+    """미리 확정 (11/10 5차): 말하는 중 쉼이 시작된 때(vad_quiet)와, 그 쉼에서 난 말 끝의 end_quiet(t1)이 같아야 서버가 미리 보낸 finalize를 쓴다."""
+
+    def test_quiet_matches_end(self):
+        seg = Segmenter(vad=SileroLike(pauses=[(1.0, 1.1), (2.0, 9)]))
+        seen, ends = [], []
+        frame = np.zeros(FRAME, np.float32)
+        for _ in range(int(3 * SR / FRAME)):
+            evs = seg.feed(frame)
+            q = seg.vad_quiet()
+            if q is not None:
+                seen.append(q)
+            ends += [e for e in evs if e[0] == "end"]
+        self.assertEqual(len(ends), 1)  # 0.1초 숨은 말 끝이 아니다
+        self.assertEqual(sorted(set(round(x, 4) for x in seen)), [round(x, 4) for x in sorted(set(seen))])
+        self.assertEqual(len(set(seen)), 2)  # 쉼 둘 (짧은 숨, 진짜 끝)
+        self.assertAlmostEqual(seg.end_quiet(ends[0][2]), max(seen), places=6)
+        self.assertNotAlmostEqual(seg.end_quiet(ends[0][2]), min(seen), places=3)  # 짧은 숨 때 보낸 것은 안 쓴다
+        self.assertIsNone(seg.vad_quiet())  # 말이 끝나면 없음
+
+
 if __name__ == "__main__":
     unittest.main()
 

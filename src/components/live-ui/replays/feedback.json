@@ -1,0 +1,124 @@
+{
+ "title": "회의 9 — 기능 범위",
+ "participants": [
+  "기헌",
+  "준영",
+  "태은",
+  "지호"
+ ],
+ "participation": 5,
+ "at": 4,
+ "acts": [
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 1,
+    "t0": 1,
+    "t1": 2,
+    "text": "이번에 구글 캘린더 연동까지 넣어서 회의 일정도 같이 보여 주죠.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 2,
+    "t0": 2,
+    "t1": 3,
+    "text": "좋아요, 그렇게 해요.",
+    "speaker": "준영"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "change_card",
+    "cardId": "card_6ce2a17e",
+    "title": "캘린더 연동",
+    "to": "구글 캘린더 연동까지 넣기",
+    "evidence": [
+     {
+      "label": "지금 회의 — 기헌",
+      "quote": "이번에 구글 캘린더 연동까지 넣어서 회의 일정도 같이 보여 주죠."
+     },
+     {
+      "label": "지금 회의 — 준영",
+      "quote": "좋아요, 그렇게 해요."
+     }
+    ]
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "prepare",
+    "actionId": "3fd807e4-683d-4284-ba68-f5f43bacde88",
+    "kind": "feedback",
+    "sentences": [
+     "9월 22일에 캘린더 연동은 범위가 너무 크다는 의견이 있었는데, 다른 안은 없었나요?"
+    ]
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "hand_raise",
+    "actionId": "3fd807e4-683d-4284-ba68-f5f43bacde88",
+    "kind": "feedback",
+    "preview": "9월 22일에 캘린더 연동은 범위가 너무 크다는 의견이 있었는데, 다른 안은 없었나요?",
+    "evidence": [
+     {
+      "label": "팀 기획 메모 — 첫머리",
+      "quote": "9/22 회의: 구글 캘린더 연동은 이번 범위에 비해 너무 크다는 의견이 있었다.",
+      "docId": "role-plan-fcc79f",
+      "loc": "첫머리"
+     }
+    ]
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 3,
+    "t0": 3,
+    "t1": 4,
+    "text": "그럼 다음 안건으로 가요.",
+    "speaker": "태은"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 4,
+    "t0": 4,
+    "t1": 5,
+    "text": "발표 자료는 제가 만들게요.",
+    "speaker": "지호"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 5,
+    "t0": 5,
+    "t1": 6,
+    "text": "오케이, 오늘은 여기까지.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "checklist",
+    "items": [],
+    "final": true,
+    "sessionId": "se_3dupgzr9"
+   }
+  }
+ ]
+}

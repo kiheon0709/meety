@@ -15,7 +15,9 @@ export async function POST(req: Request, ctx: Ctx) {
     const turn = (b as { turn?: unknown }).turn;
     // echoSim(계약 제안): 화면이 잰 echo 말과 미티 문장의 겹침 0~1 — 두뇌가 미티 소리인지 사람 말인지 가를 때 같이 본다
     const echoSim = (b as { echoSim?: unknown }).echoSim;
-    onUtterance(m, { id: b.id, t0: Number(b.t0) || 0, t1: Number(b.t1) || 0, text: b.text, speaker: b.speaker || undefined, echo: b.echo === true, ...(barge ? { barge } : {}), ...(typeof turn === "number" && turn >= 0 && turn <= 1 ? { turn } : {}), ...(typeof echoSim === "number" && echoSim >= 0 && echoSim <= 1 ? { echoSim } : {}) } as UtteranceReq);
+    // tempSpeaker(실시간 확장 11/10): 등록 안 한 목소리의 임시 화자 "화자 N" — 회의 기록에만 남고 역할 판단(speaker)엔 안 쓴다
+    const tempSpeaker = (b as { tempSpeaker?: unknown }).tempSpeaker;
+    onUtterance(m, { id: b.id, t0: Number(b.t0) || 0, t1: Number(b.t1) || 0, text: b.text, speaker: b.speaker || undefined, echo: b.echo === true, ...(barge ? { barge } : {}), ...(typeof turn === "number" && turn >= 0 && turn <= 1 ? { turn } : {}), ...(typeof echoSim === "number" && echoSim >= 0 && echoSim <= 1 ? { echoSim } : {}), ...(typeof tempSpeaker === "string" && /^화자 \d{1,2}$/.test(tempSpeaker) ? { tempSpeaker } : {}) } as UtteranceReq);
     return ok();
   });
 }

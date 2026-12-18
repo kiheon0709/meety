@@ -1,0 +1,1357 @@
+{
+  "note": "src/lib/live/brain/ 아래 사건 기록 자리. tests/live/trail-sites.test.ts가 만든다. 손으로 고치지 않는다",
+  "sites": [
+    {
+      "file": "conflict.ts",
+      "function": "conflictHold",
+      "call": "hold",
+      "role": "conflict",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "drop",
+      "call": "hold",
+      "role": "conflict",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "conflictHold",
+      "role": "conflict",
+      "code": "dup",
+      "n": 3
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "conflictHold",
+      "role": "conflict",
+      "code": "dup|proposal_only",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "conflictHold",
+      "role": "conflict",
+      "code": "post_answer",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "conflictHold",
+      "role": "conflict",
+      "code": "role_off",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "drop",
+      "role": "conflict",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "fail:prepare",
+      "role": "conflict",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "onConflict",
+      "call": "fail:verify",
+      "role": "conflict",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "prepare",
+      "call": "drop",
+      "role": "conflict",
+      "code": "check_fail",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "prepare",
+      "call": "drop",
+      "role": "conflict",
+      "code": "model_none",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "verifyInBackground",
+      "call": "cancel",
+      "role": "dynamic",
+      "code": "check_fail",
+      "n": 1
+    },
+    {
+      "file": "conflict.ts",
+      "function": "verifyInBackground",
+      "call": "drop",
+      "role": "conflict",
+      "code": "check_fail",
+      "n": 1
+    },
+    {
+      "file": "finish.ts",
+      "function": "finish",
+      "call": "hold",
+      "role": "dynamic",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "finish.ts",
+      "function": "finish",
+      "call": "hold",
+      "role": "research",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "finish.ts",
+      "function": "finish",
+      "call": "hold",
+      "role": "suggest",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupAnswer",
+      "call": "fire",
+      "role": "research",
+      "code": "card",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupAnswer",
+      "call": "lookupHold",
+      "role": "research",
+      "code": "answered_by_human",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupAnswer",
+      "call": "lookupHold",
+      "role": "research",
+      "code": "cap",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupAnswer",
+      "call": "lookupHold",
+      "role": "research",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupAnswer",
+      "call": "lookupHold",
+      "role": "research",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupAnswer",
+      "call": "lookupHold",
+      "role": "research",
+      "code": "judge_failed|no_source",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "lookupHold",
+      "call": "hold",
+      "role": "research",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "lookup.ts",
+      "function": "startLookup",
+      "call": "step",
+      "role": "research",
+      "code": "search_start",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "agentGap",
+      "call": "fail:plan",
+      "role": "suggest",
+      "code": "judge_failed",
+      "n": 3
+    },
+    {
+      "file": "proactive.ts",
+      "function": "agentGap",
+      "call": "planHold",
+      "role": "suggest",
+      "code": "ended|speaking",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "agentTick",
+      "call": "fail:plan",
+      "role": "suggest",
+      "code": "judge_failed",
+      "n": 2
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "hold",
+      "role": "suggest",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "busy",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "cap",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "cooldown",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "dup",
+      "n": 2
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "model_none",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "no_trigger",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "speaking",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "log",
+      "role": "suggest",
+      "code": "speaking|stale_think",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "planHold",
+      "role": "suggest",
+      "code": "busy",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "planHold",
+      "role": "suggest",
+      "code": "busy|cooldown",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "planHold",
+      "role": "suggest",
+      "code": "busy|ended|paused|role_off",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "plan",
+      "call": "planHold",
+      "role": "suggest",
+      "code": "speaking",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "planHold",
+      "call": "hold",
+      "role": "suggest",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "sayProactive",
+      "call": "fire",
+      "role": "dynamic",
+      "code": "card",
+      "n": 1
+    },
+    {
+      "file": "proactive.ts",
+      "function": "sayProactive",
+      "call": "hold",
+      "role": "research|suggest",
+      "code": "model_none|role_off",
+      "n": 1
+    },
+    {
+      "file": "runtime.ts",
+      "function": "fail",
+      "call": "hold",
+      "role": "dynamic",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "runtime.ts",
+      "function": "subscribe",
+      "call": "fail:plan",
+      "role": "suggest",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "speak.ts",
+      "function": "cancel",
+      "call": "hold",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "speak.ts",
+      "function": "deliver",
+      "call": "fire",
+      "role": "dynamic",
+      "code": "voice",
+      "n": 1
+    },
+    {
+      "file": "speak.ts",
+      "function": "expireStale",
+      "call": "cancel",
+      "role": "dynamic",
+      "code": "stale_think|stale_turns",
+      "n": 1
+    },
+    {
+      "file": "speak.ts",
+      "function": "keepConflictAsHand",
+      "call": "raise",
+      "role": "dynamic",
+      "code": "muted",
+      "n": 1
+    },
+    {
+      "file": "speak.ts",
+      "function": "raise",
+      "call": "fire",
+      "role": "dynamic",
+      "code": "hand",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkOwnerGaps",
+      "call": "H",
+      "role": "owner_gap",
+      "code": "owner_named",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkQuiet",
+      "call": "fire",
+      "role": "quiet_member",
+      "code": "private",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkQuiet",
+      "call": "HC",
+      "role": "quiet_member",
+      "code": "echo_input|role_off|too_few",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkQuiet",
+      "call": "HC",
+      "role": "quiet_member",
+      "code": "no_trigger",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkQuiet",
+      "call": "HC",
+      "role": "quiet_member",
+      "code": "too_early|unknown_speaker",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkResearch",
+      "call": "H",
+      "role": "research",
+      "code": "addressed|echo_input|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkResearch",
+      "call": "H",
+      "role": "research",
+      "code": "answered_by_human",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkResearch",
+      "call": "HC",
+      "role": "research",
+      "code": "addressed|echo_input|no_trigger|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkStructure",
+      "call": "fail:structure",
+      "role": "structure",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkStructure",
+      "call": "HC",
+      "role": "structure",
+      "code": "cooldown",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkStructure",
+      "call": "HC",
+      "role": "structure",
+      "code": "echo_input|ended|paused|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkStructure",
+      "call": "HC",
+      "role": "structure",
+      "code": "heated",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkStructure",
+      "call": "HC",
+      "role": "structure",
+      "code": "no_trigger",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkStructure",
+      "call": "HC",
+      "role": "structure",
+      "code": "no_trigger|single_side",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkSuggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "addressed|echo_input|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkSuggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "flowing",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "checkSuggest",
+      "call": "HC",
+      "role": "suggest",
+      "code": "addressed|echo_input|no_trigger|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "endOwnerWaits",
+      "call": "H",
+      "role": "owner_gap",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "feedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "feedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "model_none|no_source",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "feedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "objection_raised",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "H",
+      "call": "hold",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "HC",
+      "call": "holdChanged",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "fail:feedback",
+      "role": "feedback",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "fail:structure",
+      "role": "structure",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "H",
+      "role": "dynamic",
+      "code": "cap",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "H",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "H",
+      "role": "dynamic",
+      "code": "echo_input|ended|no_trigger",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "H",
+      "role": "dynamic",
+      "code": "model_none",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "asked_once",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "cooldown|paused",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "dup",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "no_source",
+      "n": 2
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "no_trigger",
+      "n": 2
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "owner_named",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "onRoleCandidates",
+      "call": "log",
+      "role": "dynamic",
+      "code": "role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "research",
+      "call": "fire",
+      "role": "research",
+      "code": "card",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "research",
+      "call": "H",
+      "role": "research",
+      "code": "answered_by_human",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "research",
+      "call": "H",
+      "role": "research",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "research",
+      "call": "H",
+      "role": "research",
+      "code": "no_source",
+      "n": 2
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "research",
+      "call": "H",
+      "role": "research",
+      "code": "not_answerable",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "research",
+      "call": "H",
+      "role": "research",
+      "code": "not_answerable|proposal_only",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "settleOwnerWaits",
+      "call": "H",
+      "role": "owner_gap",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "startResearch",
+      "call": "fail:research",
+      "role": "research",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "startResearch",
+      "call": "H",
+      "role": "research",
+      "code": "cooldown|ended|paused",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "startSuggest",
+      "call": "fail:suggest",
+      "role": "suggest",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "startSuggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "cooldown|ended|paused",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "structure",
+      "call": "fire",
+      "role": "structure",
+      "code": "card",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "structure",
+      "call": "H",
+      "role": "structure",
+      "code": "ended|model_none",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "structure",
+      "call": "H",
+      "role": "structure",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "structure",
+      "call": "H",
+      "role": "structure",
+      "code": "single_side",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "suggest",
+      "call": "fire",
+      "role": "suggest",
+      "code": "card",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "suggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "suggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "flowing",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "suggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "model_none",
+      "n": 2
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "suggest",
+      "call": "H",
+      "role": "suggest",
+      "code": "no_source",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchFeedback",
+      "call": "fail:feedback",
+      "role": "feedback",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchFeedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "debated",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchFeedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "no_source",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchFeedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "objection_raised",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchFeedback",
+      "call": "H",
+      "role": "feedback",
+      "code": "paused|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchOwnerGap",
+      "call": "H",
+      "role": "owner_gap",
+      "code": "asked_once|not_action|role_off",
+      "n": 1
+    },
+    {
+      "file": "team-roles.ts",
+      "function": "watchOwnerGap",
+      "call": "H",
+      "role": "owner_gap",
+      "code": "owner_named",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "applyDial",
+      "call": "raise",
+      "role": "dynamic",
+      "code": "muted",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "gapHold",
+      "call": "wait",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "gapWait",
+      "call": "gapHold",
+      "role": "dynamic",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "onBarge",
+      "call": "step",
+      "role": "dynamic",
+      "code": "barge_in",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "onRespond",
+      "call": "cancel",
+      "role": "dynamic",
+      "code": "dismissed",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "onRoles",
+      "call": "cancel",
+      "role": "dynamic",
+      "code": "role_off",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "speakFront",
+      "call": "cancel",
+      "role": "dynamic",
+      "code": "check_fail",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "speakFront",
+      "call": "fail:verify",
+      "role": "conflict",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "speakFront",
+      "call": "raise",
+      "role": "dynamic",
+      "code": "cap|cooldown",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "speakFront",
+      "call": "wait",
+      "role": "conflict",
+      "code": "speaking",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "tryDeliver",
+      "call": "raise",
+      "role": "dynamic",
+      "code": "muted",
+      "n": 1
+    },
+    {
+      "file": "turns.ts",
+      "function": "verifyWait",
+      "call": "wait",
+      "role": "dynamic",
+      "code": "verify_pending",
+      "n": 1
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "fail:watch",
+      "role": "shared",
+      "code": "judge_failed",
+      "n": 2
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "sharedHold",
+      "role": "shared",
+      "code": "addressed",
+      "n": 11
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "sharedHold",
+      "role": "shared",
+      "code": "addressed|echo_input",
+      "n": 1
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "sharedHold",
+      "role": "shared",
+      "code": "echo_input",
+      "n": 1
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "sharedHold",
+      "role": "shared",
+      "code": "echo_input|no_trigger",
+      "n": 1
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "sharedHold",
+      "role": "shared",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "utterance.ts",
+      "function": "onUtterance",
+      "call": "sharedHold",
+      "role": "shared",
+      "code": "unknown_speaker",
+      "n": 2
+    },
+    {
+      "file": "utterance.ts",
+      "function": "sharedHold",
+      "call": "hold",
+      "role": "shared",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "agreeRecheck",
+      "call": "fail:watch",
+      "role": "shared",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "applyWatch",
+      "call": "cancel",
+      "role": "dynamic",
+      "code": "self_repair",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "applyWatch",
+      "call": "hold",
+      "role": "conflict",
+      "code": "echo_input|no_trigger",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "applyWatch",
+      "call": "holdChanged",
+      "role": "conflict",
+      "code": "echo_input|no_trigger",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "applyWatch",
+      "call": "holdChanged",
+      "role": "feedback",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "applyWatch",
+      "call": "holdChanged",
+      "role": "owner_gap",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "decideGate",
+      "call": "hold",
+      "role": "shared",
+      "code": "no_trigger",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "finishWatch",
+      "call": "fail:second",
+      "role": "conflict",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "finishWatch",
+      "call": "hold",
+      "role": "shared",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "finishWatch",
+      "call": "hold",
+      "role": "shared",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "flushBatch",
+      "call": "fail:watch",
+      "role": "shared",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "settleDraft",
+      "call": "drop",
+      "role": "conflict",
+      "code": "check_fail",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "startWatch",
+      "call": "hold",
+      "role": "shared",
+      "code": "budget|paused",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "startWatch",
+      "call": "hold",
+      "role": "shared",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "watchBatch",
+      "call": "fail:watch",
+      "role": "shared",
+      "code": "judge_failed",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "watchBatch",
+      "call": "hold",
+      "role": "shared",
+      "code": "no_trigger",
+      "n": 1
+    },
+    {
+      "file": "watch.ts",
+      "function": "watchSkip",
+      "call": "hold",
+      "role": "shared",
+      "code": "no_trigger",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "lookup",
+      "call": "planLookupHold",
+      "role": "research",
+      "code": "busy|stale_think",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "lookup",
+      "call": "planLookupHold",
+      "role": "research",
+      "code": "dup",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "lookup",
+      "call": "planLookupHold",
+      "role": "research",
+      "code": "ended|no_source",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "lookup",
+      "call": "planLookupHold",
+      "role": "research",
+      "code": "no_source",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "planLookupHold",
+      "call": "hold",
+      "role": "research",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webGapTick",
+      "call": "hold",
+      "role": "research",
+      "code": "stale_agenda",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webHold",
+      "call": "hold",
+      "role": "research",
+      "code": "dynamic",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "fire",
+      "role": "research",
+      "code": "card",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "step",
+      "role": "research",
+      "code": "search_start",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "addressed",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "answered_by_human",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "cap",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "check_fail",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "dup",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "ended",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "judge_failed|no_source",
+      "n": 1
+    },
+    {
+      "file": "web.ts",
+      "function": "webResearch",
+      "call": "webHold",
+      "role": "research",
+      "code": "no_source",
+      "n": 1
+    }
+  ]
+}

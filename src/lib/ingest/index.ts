@@ -11,6 +11,7 @@ import type { DocFact, DocInfo } from "@/lib/live/contract";
 import { EXTRACT_MODEL, EXTRACT_VERSION } from "./config";
 import { extractFacts, modelExtractor, type CheckedFact, type ExtractUsage, type Extractor } from "./extract";
 import { readDoc } from "./read";
+import type { Source } from "../guard/fence";
 import { embedder, packVec, unpackVec } from "./embed";
 import { embedText, FactIndex, type IngestFact } from "./search";
 import { displayPath, docIdFor, fileHash, indexVersion, readCache, readFacts, readIndex, readVecs, saveDoc, writeCache, writeVecs, type VecMap } from "./store";
@@ -122,7 +123,7 @@ interface CacheData {
 
 export async function ingestFile(
   p: string,
-  opts: { extractor?: Extractor; model?: string; force?: boolean } = {},
+  opts: { extractor?: Extractor; model?: string; force?: boolean; source?: Source } = {},
 ): Promise<IngestResult> {
   const abs = path.resolve(p);
   const buf = fs.readFileSync(abs);
@@ -131,12 +132,12 @@ export async function ingestFile(
   const rel = displayPath(abs);
   const id = docIdFor(rel);
 
-  const cacheKey = `${model}-v${EXTRACT_VERSION}`;
+  const cacheKey = `${model}-v${EXTRACT_VERSION}${opts.source ? "-fenced" : ""}`;
   let data = opts.force ? null : readCache<CacheData>(hash, cacheKey);
   const cached = !!data;
   if (!data) {
     const doc = readDoc(abs);
-    const r = await extractFacts(doc.title, doc.chunks, opts.extractor ?? modelExtractor);
+    const r = await extractFacts(doc.title, doc.chunks, opts.extractor ?? modelExtractor, opts.source);
     data = { title: doc.title, chunks: doc.chunks.length, ...r };
     writeCache(hash, cacheKey, data);
   }

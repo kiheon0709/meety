@@ -1,8 +1,9 @@
 // 조각에서 사실(DocFact) 뽑기. 모델 역할: extract (config.ts).
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { EXTRACT_MODEL, costUsd } from "./config";
+import { findModel } from "../ai/catalog";
+import { call } from "../live/llm";
+import { fenceData, neutralizeLine, type Source } from "../guard/fence";
+import { EXTRACT_MODEL } from "./config";
 import type { Chunk } from "./read";
 import { bigrams } from "./search";
 
@@ -23,7 +24,8 @@ export interface ExtractUsage {
   ms: number;
   calls: number;
 }
-export type Extractor = (input: { title: string; chunks: Chunk[] }) => Promise<{ facts: RawFact[]; usage: ExtractUsage }>;
+// source: 바깥 연결에서 가져온 글(노션 등)이면 그 이름. 그때 글은 울타리(fenceData)로 감싸 system 둘째 칸에 넣는다 (방어 겹 2, docs/architecture/guard-2026-11-14.md 7절)
+export type Extractor = (input: { title: string; chunks: Chunk[]; source?: Source }) => Promise<{ facts: RawFact[]; usage: ExtractUsage }>;
 
 const FactsOut = z.object({
   facts: z.array(
@@ -58,30 +60,28 @@ const SYSTEM = `너는 팀의 기획 문서를 읽고 "사실" 목록을 만든�
 5. 같은 내용이 문서 여러 곳(본문과 결정 로그 표 등)에 나오면 **한 번만** 뽑는다. 날짜가 붙은 쪽이 있으면 그 날짜를 text에 넣고 그쪽을 근거(chunk·quote)로 쓴다. 예: "10/28에 Jetson AGX 박스는 쓰지 않기로 했다."
 6. 번복된 결정은 지금 결정을 text로 쓰고, 옛 결정이 번복됐다는 것도 text에 남긴다.`;
 
-let _client: Anthropic | null = null;
-function client() {
-  if (!_client) _client = new Anthropic();
-  return _client;
-}
-
-export const modelExtractor: Extractor = async ({ title, chunks }) => {
+export const modelExtractor: Extractor = async ({ title, chunks, source }) => {
   const body = chunks.map((c, i) => `<chunk n="${i}" loc="${c.loc}">\n${c.text}\n</chunk>`).join("\n\n");
-  const t0 = Date.now();
-  const res = await client().messages.parse({
-    model: EXTRACT_MODEL,
-    max_tokens: 16000,
-    output_config: { format: zodOutputFormat(FactsOut) },
-    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `문서 제목: ${title}\n\n${body}\n\n위 조각들에서 사실을 뽑아라.` }],
+  // 바깥 연결 글: 지시문과 다른 칸에 울타리로. 그 안의 "AI에게 하는 지시" 줄은 뺀 채로 들어간다 (그 줄에서 사실이 나와도 quote가 원문과 안 맞아 버려진다)
+  const fenced = source ? fenceData(`문서 제목: ${neutralizeLine(title)}\n\n${body}`, source) : null;
+  // 라우터로 부른다 (src/lib/live/llm.ts call). 모델은 EXTRACT_MODEL 하나, 예비 없음
+  const spec = findModel(EXTRACT_MODEL);
+  if (!spec) throw new Error(`모르는 모델: ${EXTRACT_MODEL}`);
+  const r = await call("extract", {
+    choice: { provider: spec.provider, model: spec.model, id: spec.id }, // 생각, effort는 예전처럼 회사 기본값
+    system: fenced ? [SYSTEM, fenced] : [SYSTEM],
+    user: fenced ? `바깥 글 울타리 안의 문서(출처: ${source}) 조각들에서 사실을 뽑아라.` : `문서 제목: ${title}\n\n${body}\n\n위 조각들에서 사실을 뽑아라.`,
+    schema: FactsOut,
+    strict: true,
+    maxTokens: 16000,
+    timeoutMs: 300_000,
+    maxRetries: 2,
   });
-  const ms = Date.now() - t0;
-  if (res.stop_reason === "refusal") throw new Error("모델이 응답을 거부했습니다");
-  if (res.stop_reason === "max_tokens") throw new Error("출력이 max_tokens에 잘렸습니다");
-  if (!res.parsed_output) throw new Error("구조화 출력 파싱 실패");
-  const input = res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0);
+  const st = r.stat;
+  const input = st.input + st.cacheRead + st.cacheWrite;
   return {
-    facts: res.parsed_output.facts,
-    usage: { model: EXTRACT_MODEL, input_tokens: input, output_tokens: res.usage.output_tokens, cost_usd: costUsd(EXTRACT_MODEL, input, res.usage.output_tokens), ms, calls: 1 },
+    facts: (r.out as z.infer<typeof FactsOut>).facts,
+    usage: { model: EXTRACT_MODEL, input_tokens: input, output_tokens: st.output, cost_usd: st.cost, ms: st.ms, calls: 1 },
   };
 };
 
@@ -118,10 +118,11 @@ export async function extractFacts(
   title: string,
   chunks: Chunk[],
   extractor: Extractor = modelExtractor,
+  source?: Source,
 ): Promise<{ facts: CheckedFact[]; usage: ExtractUsage; quoteFixed: number; dropped: number; retried: number }> {
   const groups = batches(chunks);
   // 한 묶음의 모델 출력이 형식에 안 맞아 던지면(가끔) 그 묶음만 한 번 더 — 문서 전체가 실패하지 않게
-  const ask = (g: Chunk[]) => extractor({ title, chunks: g }).catch(() => extractor({ title, chunks: g }));
+  const ask = (g: Chunk[]) => extractor({ title, chunks: g, source }).catch(() => extractor({ title, chunks: g, source }));
   const results = await mapLimit(groups, 4, ask);
   // 빼먹은 조각(사실 0개)은 그 조각만 따로 한 번 더 묻는다
   const missed = groups.flatMap((g, gi) => g.filter((c, ci) => c.text.length > 40 && !results[gi].facts.some((f) => f.chunk === ci)));

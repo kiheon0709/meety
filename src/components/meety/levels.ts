@@ -12,6 +12,9 @@ export function unlock() {
   void ctx.resume().catch(() => {});
 }
 
+// 미티 소리를 내는 AudioContext (멈춤 확인과 다시 켜기용). 아직 안 열었으면 null
+export const outCtx = (): AudioContext | null => ctx;
+
 // TTS 소리가 나가는 곳 (크기 재는 Analyser → 스피커). AudioContext가 아직 안 열렸으면 null
 export function ttsOut(): { ctx: AudioContext; node: AudioNode } | null {
   if (!ctx || ctx.state !== "running") return null;

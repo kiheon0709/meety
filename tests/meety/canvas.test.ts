@@ -23,6 +23,15 @@ describe("캔버스 스펙 검증", () => {
     expect((checkCanvas(tl) as { points: unknown[] }).points.length).toBe(8);
   });
 
+  it("채점판(table, 두뇌 11차가 보낼 꼴): 기준은 넷, 안은 여덟까지. 고른 안은 그대로", () => {
+    const t = { kind: "table", title: "어느 안으로", columns: ["비용", "기간", "위험", "효과", "다섯째"], rows: [{ label: "A안", cells: [3, 2, "낮음", 4] }, { label: "B안", cells: [2, 3, "높음", 5] }], pick: "A안" };
+    const out = checkCanvas(t) as unknown as { columns: string[]; pick: string; rows: unknown[] };
+    expect(out.columns).toEqual(["비용", "기간", "위험", "효과"]);
+    expect(out.pick).toBe("A안");
+    expect(out.rows.length).toBe(2);
+    expect(checkCanvas({ kind: "table", title: "빈 판", columns: [], rows: [] })).toEqual({ kind: "text", title: "빈 판", lines: [] });
+  });
+
   it("flow는 v2 — 아직 안 그리고 text로", () => {
     expect(checkCanvas({ kind: "flow", title: "흐름", mermaid: "graph LR; A-->B" })).toEqual({ kind: "text", title: "흐름", lines: [] });
   });

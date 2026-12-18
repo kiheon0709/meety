@@ -1,0 +1,108 @@
+# 로컬 배포 리허설: 서버에 올릴 때와 같은 모양으로 이 맥의 Docker에서 전체를 띄운다.
+#   1) bash scripts/rehearsal-env.sh        (.env.rehearsal: 무작위 비밀값 + .env.local의 모델 키. git 제외)
+#   2) docker compose up -d --build          (Postgres, 표 만들기, 웹)
+#   3) docker compose --profile full up -d   (음성 서버, 실시간 작업자까지. 4번 세션 이미지)
+#   4) docker compose down                   (볼륨은 남는다. 다 지우려면 down -v)
+# 웹은 http://localhost:3205 . 운영과 다른 점: http라 쿠키에 Secure가 없고, Postgres 비밀번호가 로컬 기본값이다.
+name: meety
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: meety
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meety-local-only}
+      POSTGRES_DB: meety
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meety -d meety"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  # 표 만들기: 한 번 돌고 끝난다. 웹은 이것이 성공해야 뜬다 (두 번 돌려도 된다)
+  migrate:
+    build:
+      context: .
+      target: migrate
+    image: meety-migrate:rehearsal
+    environment:
+      DATABASE_URL: postgres://meety:${POSTGRES_PASSWORD:-meety-local-only}@postgres:5432/meety
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      args:
+        MEETY_CSP_EXTRA: "http://localhost:8804 ws://localhost:8804 ws://localhost:8904"
+    image: meety-web:rehearsal
+    env_file: .env.rehearsal
+    environment:
+      DATABASE_URL: postgres://meety:${POSTGRES_PASSWORD:-meety-local-only}@postgres:5432/meety
+      BETTER_AUTH_URL: http://localhost:3205
+      MEETY_STORE: postgres
+      LIVE_AUTH: v1
+      MEETY_VERSION: rehearsal
+      # 실시간 작업자, 음성 서버 (full 묶음일 때 쓴다)
+      # full 묶음이면 RT_INTERNAL_URL=http://rt:8904 로 띄운다. 비우면 웹 안의 두뇌가 회의를 맡는다
+      RT_INTERNAL_URL: "${RT_INTERNAL_URL:-}"
+      RT_PUBLIC_URL: ws://localhost:8904/rt
+      MEETY_VOICE_HTTP_URL: http://voice:8804
+    ports:
+      - "3205:3000"
+    volumes:
+      - webdata:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 1g
+
+  # ── 4번 실시간 세션 이미지 자리 (docker compose --profile full) ──
+  voice:
+    profiles: ["full"]
+    build: ./voice
+    image: meety-voice:dev # 4번 세션이 지은 이미지를 그대로 쓴다 (없으면 짓는다)
+    env_file: .env.rehearsal
+    environment:
+      VOICE_ALLOWED_ORIGINS: http://localhost:3205
+    ports:
+      - "8804:8804"
+    volumes:
+      - models:/models
+    mem_limit: 3g
+
+  rt:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: services/realtime/Dockerfile
+    image: meety-rt:rehearsal
+    # 이미지 CMD가 node로 작업자를 바로 띄운다(감싸개 없음). PID 1은 docker init이 맡고 SIGTERM을 작업자에 넘긴다
+    init: true
+    env_file: .env.rehearsal
+    environment:
+      DATABASE_URL: postgres://meety:${POSTGRES_PASSWORD:-meety-local-only}@postgres:5432/meety
+      RT_VOICE_URL: ws://voice:8804/ws
+      RT_PUBLIC_URL: ws://localhost:8904/rt
+      RT_ALLOWED_ORIGINS: http://localhost:3205
+      RT_STORE: postgres
+      MEETY_STORE: postgres
+      RT_BRAIN: local # 회의 중 두뇌와 회의 뒤 정리를 이 프로세스에서
+    ports:
+      - "8904:8904"
+    volumes:
+      - webdata:/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 2g
+
+volumes:
+  pgdata:
+  webdata:
+  models:

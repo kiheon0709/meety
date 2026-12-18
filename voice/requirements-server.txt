@@ -1,0 +1,14 @@
+# 음성 서버 리눅스 CPU 판 (컨테이너, voice/Dockerfile). 맥 전용(mlx, mlx-whisper, Qwen3 MLX 작업자)은 없다.
+# 받아쓰기 Soniox v6(클라우드), 목소리 Soniox TTS(클라우드), 말 끝 Silero + Smart Turn(ONNX), 화자 ECAPA(speechbrain, CPU)
+# torch, torchaudio는 Dockerfile이 CPU 판 색인(download.pytorch.org/whl/cpu)에서 먼저 깐다
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+pydantic==2.11.4
+numpy==2.2.5
+soundfile==0.13.1
+websockets==15.0.1
+silero-vad==5.1.2
+onnxruntime==1.21.1
+transformers==4.51.3
+huggingface_hub==0.30.2
+speechbrain==1.0.3

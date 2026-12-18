@@ -8,6 +8,7 @@
 - title: 회의 5 — 제출 준비
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: conflict
 - agenda:
   1. 제출 — expected: ["제출일 확인"]
   2. 시연 영상 — expected: ["담당자"]

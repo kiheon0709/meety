@@ -21,6 +21,7 @@ export interface AvatarProps {
   sentenceKey?: string; // 문장이 바뀌면 바뀌는 값 (actionId:index)
   mock?: boolean; // 목업: 소리가 없으니 입을 글자로만 움직인다
   reduced?: boolean; // 움직임 줄이기: 정지 프레임만
+  lite?: boolean; // 가벼운 판(폰, 저사양): 면 수 줄임, 단순한 재질, 해상도 1.25배까지, 저전력 GPU
   onSlow?: (fps: number) => void; // 처음 3초 평균 fps가 낮으면
   onLost?: (lost: boolean) => void; // WebGL 문맥을 잃음/되찾음 (GPU 리셋·잠자기 뒤·화면 캡처) → 그동안 2D로
 }
@@ -107,8 +108,8 @@ function Driver({ props, rig }: { props: AvatarProps; rig: React.RefObject<Rig |
 const TEAL = "#14B8A6";
 
 // 구를 콩·검드롭 모양으로: 아래가 넓고 납작, 위는 둥글게, 살짝 한쪽으로 쏠림
-function blobGeometry() {
-  const g = new THREE.SphereGeometry(1, 96, 64);
+function blobGeometry(lite = false) {
+  const g = lite ? new THREE.SphereGeometry(1, 48, 32) : new THREE.SphereGeometry(1, 96, 64);
   const p = g.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
@@ -145,7 +146,7 @@ const BOTTOM = -0.82; // 몸(달걀꼴) 맨 아래 — 그림자는 여기, 몸�
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const EYE_X = 0.2;
 const ARM_X = 0.9;
-function Mascot({ onRig }: { onRig: (r: Rig | null) => void }) {
+function Mascot({ onRig, lite = false }: { onRig: (r: Rig | null) => void; lite?: boolean }) {
   const body = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.Group[]>([]);
   const shines = useRef<THREE.Mesh[]>([]);
@@ -156,9 +157,12 @@ function Mascot({ onRig }: { onRig: (r: Rig | null) => void }) {
     const shadowTex = radialTexture("rgba(15,60,55,0.42)", "rgba(15,60,55,0)");
     const haloTex = radialTexture("rgba(94,234,212,0.55)", "rgba(94,234,212,0)");
     return {
-      geo: blobGeometry(),
+      geo: blobGeometry(lite),
       // 점토 질감: 거친 무광 + 보드라운 sheen(가장자리에 옅은 빛) + 아주 약한 자체 발광(속이 비치는 느낌)
-      skin: new THREE.MeshPhysicalMaterial({ color: TEAL, roughness: 0.82, metalness: 0, sheen: 0.7, sheenColor: new THREE.Color("#ccfbf1"), sheenRoughness: 0.6, emissive: TEAL, emissiveIntensity: 0.06 }),
+      // 가벼운 판은 sheen 없는 표준 재질 (폰 GPU에서 가장 비싼 부분)
+      skin: lite
+        ? new THREE.MeshStandardMaterial({ color: TEAL, roughness: 0.82, metalness: 0, emissive: TEAL, emissiveIntensity: 0.08 })
+        : new THREE.MeshPhysicalMaterial({ color: TEAL, roughness: 0.82, metalness: 0, sheen: 0.7, sheenColor: new THREE.Color("#ccfbf1"), sheenRoughness: 0.6, emissive: TEAL, emissiveIntensity: 0.06 }),
       // 표정은 눈 모양(세로 크기·기울기)으로만 — 잘라 내면 눈 아래가 평평하거나 들쭉날쭉하게 잘려 보였다(기헌 1:1 시험)
       eye: new THREE.MeshStandardMaterial({ color: "#13244a", roughness: 0.22 }), // 네이비
       shine: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
@@ -167,7 +171,7 @@ function Mascot({ onRig }: { onRig: (r: Rig | null) => void }) {
       shadow: new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }),
       halo: new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0.4, depthWrite: false }),
     };
-  }, []);
+  }, [lite]);
   useEffect(
     () => () => {
       res.geo.dispose();
@@ -262,7 +266,7 @@ function Mascot({ onRig }: { onRig: (r: Rig | null) => void }) {
   return (
     <group position={[0, -0.05, 0]}>
       <mesh ref={halo} position={[0, 0.2, -1]} material={res.halo}>
-        <planeGeometry args={[3.6, 3.6]} />
+        <planeGeometry args={[2.7, 2.7]} />
       </mesh>
       <mesh ref={shadow} position={[0, BOTTOM - 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} material={res.shadow}>
         <planeGeometry args={[2.6, 2.2]} />
@@ -303,10 +307,10 @@ export default function Avatar3D(props: AvatarProps) {
   return (
     <Canvas
       aria-hidden
-      dpr={[1, 1.5]}
+      dpr={props.lite ? [1, 1.25] : [1, 1.5]}
       frameloop={props.reduced ? "demand" : "always"}
       shadows={false}
-      gl={{ antialias: true, powerPreference: "high-performance", alpha: true }}
+      gl={{ antialias: true, powerPreference: props.lite ? "low-power" : "high-performance", alpha: true }}
       camera={{ position: [0, 1.1, 5.4], fov: 32 }}
       onCreated={({ gl, camera }) => {
         camera.lookAt(0, -0.15, 0); // 살짝 내려다봐서 바닥 그림자가 몸을 받치게
@@ -315,9 +319,9 @@ export default function Avatar3D(props: AvatarProps) {
         c.addEventListener("webglcontextrestored", () => props.onLost?.(false));
       }}
     >
-      <hemisphereLight args={["#ffffff", "#d9d4ff", 1.1]} />
+      <hemisphereLight args={["#ffffff", "#d6ebe7", 1.1]} />
       <directionalLight position={[2, 3, 4]} intensity={1.6} />
-      <Mascot onRig={onRig} />
+      <Mascot onRig={onRig} lite={props.lite} />
       <Driver props={props} rig={rig} />
     </Canvas>
   );

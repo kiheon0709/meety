@@ -8,6 +8,7 @@
 - title: 발표 준비 1:1
 - participants: 기헌
 - intensity: high
+- roles: suggest
 - agenda: []
 
 ## 대본

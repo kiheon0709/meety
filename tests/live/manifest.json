@@ -1,0 +1,976 @@
+{
+  "schema": "meety.manifest.v1",
+  "scenarios": {
+    "A": {
+      "file": "docs/agent/scenarios/A-meeting.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "B": {
+      "file": "docs/agent/scenarios/B-presentation.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "broken",
+      "why": "docIds의 B-plan 자료(docs/agent/scenarios/B-plan.md)가 예시 5조 스페이스에 묶여 있지 않다. 11/13 판에서 어긋남 두 줄을 못 맞혔다(2/4). scripts/live-docs.ts --demo로 묶으면 ok로 바꾼다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "N1": {
+      "file": "tests/live/scenarios/A-noisy-1.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "N2": {
+      "file": "tests/live/scenarios/A-noisy-2.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "N3": {
+      "file": "tests/live/scenarios/A-noisy-3.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "L": {
+      "file": "tests/live/scenarios/A-live-stt.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "C": {
+      "file": "tests/live/scenarios/C-change.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "P": {
+      "file": "tests/live/scenarios/P-plan.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "broken",
+      "why": "docIds의 current-plan 자료가 예시 5조 스페이스에 묶여 있지 않다 (11/10부터 묶인 자료는 meety-plan, DECISIONS-2026-10-30-pivot, submission-guide). 11/9와 11/13 판에서 기대 줄을 거의 못 맞혔다. 자료를 다시 묶으면 ok로 바꾼다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "P2": {
+      "file": "tests/live/scenarios/P2-plan-gear.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "broken",
+      "why": "docIds의 current-plan 자료가 예시 5조 스페이스에 묶여 있지 않다 (11/10부터 묶인 자료는 meety-plan, DECISIONS-2026-10-30-pivot, submission-guide). 11/9와 11/13 판에서 기대 줄을 거의 못 맞혔다. 자료를 다시 묶으면 ok로 바꾼다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "P3": {
+      "file": "tests/live/scenarios/P3-plan-meety.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "broken",
+      "why": "docIds의 current-plan 자료가 예시 5조 스페이스에 묶여 있지 않다 (11/10부터 묶인 자료는 meety-plan, DECISIONS-2026-10-30-pivot, submission-guide). 11/9와 11/13 판에서 기대 줄을 거의 못 맞혔다. 자료를 다시 묶으면 ok로 바꾼다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "F1": {
+      "file": "tests/live/scenarios/F1-agree.md",
+      "role": "conflict",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "F2": {
+      "file": "tests/live/scenarios/F2-debate.md",
+      "role": "conflict",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "Q": {
+      "file": "tests/live/scenarios/Q-ask.md",
+      "role": "answer",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "Q2": {
+      "file": "tests/live/scenarios/Q2-plan-ask.md",
+      "role": "answer",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "broken",
+      "why": "docIds의 current-plan 자료가 예시 5조 스페이스에 묶여 있지 않다 (11/10부터 묶인 자료는 meety-plan, DECISIONS-2026-10-30-pivot, submission-guide). 11/9와 11/13 판에서 기대 줄을 거의 못 맞혔다. 자료를 다시 묶으면 ok로 바꾼다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "D2": {
+      "file": "tests/live/scenarios/D2-backchannel.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "S1": {
+      "file": "tests/live/scenarios/S1-solo-ask.md",
+      "role": "answer",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "S2": {
+      "file": "tests/live/scenarios/S2-solo-mixed.md",
+      "role": "answer",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "note": "1:1 대본. 어긋남 기대 줄도 하나 있다 (어긋남 말이 곧 대답)",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "S3": {
+      "file": "tests/live/scenarios/S3-solo-calls.md",
+      "role": "answer",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "OG1": {
+      "file": "tests/live/scenarios/OG1-owner-gap.md",
+      "role": "owner_gap",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "OG2": {
+      "file": "tests/live/scenarios/OG2-owner-named.md",
+      "role": "owner_gap",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "RC1": {
+      "file": "tests/live/scenarios/RC1-research.md",
+      "role": "research",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "RC2": {
+      "file": "tests/live/scenarios/RC2-research-answered.md",
+      "role": "research",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "FB1": {
+      "file": "tests/live/scenarios/FB1-feedback.md",
+      "role": "feedback",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "FB2": {
+      "file": "tests/live/scenarios/FB2-feedback-objected.md",
+      "role": "feedback",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "SC1": {
+      "file": "tests/live/scenarios/SC1-structure.md",
+      "role": "structure",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "SC2": {
+      "file": "tests/live/scenarios/SC2-structure-resolved.md",
+      "role": "structure",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "QM1": {
+      "file": "tests/live/scenarios/QM1-quiet-member.md",
+      "role": "quiet_member",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "QM2": {
+      "file": "tests/live/scenarios/QM2-everyone-talks.md",
+      "role": "quiet_member",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "SG1": {
+      "file": "tests/live/scenarios/SG1-suggest.md",
+      "role": "suggest",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "SG2": {
+      "file": "tests/live/scenarios/SG2-suggest-given.md",
+      "role": "suggest",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "AG1": {
+      "file": "tests/live/scenarios/AG1-solo-planning.md",
+      "role": "suggest",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "note": "먼저 꺼내기 (1:1)",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "AG2": {
+      "file": "tests/live/scenarios/AG2-brainstorm.md",
+      "role": "suggest",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "note": "먼저 꺼내기 (브레인스토밍)",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "AG3": {
+      "file": "tests/live/scenarios/AG3-presentation-quiet.md",
+      "role": "suggest",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "note": "발표 중에는 먼저 꺼내지 않는다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "AV": {
+      "file": "tests/live/fixtures/A-meeting-voice.events.jsonl",
+      "role": "long",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "note": "시나리오 A 녹음을 음성 서버에 흘린 이벤트 재생. 채점 줄 없이 시각만 본다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "WV": {
+      "file": "tests/live/fixtures/wake-voice.events.jsonl",
+      "role": "long",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "note": "부름 녹음 이벤트 재생. 채점 줄 없이 부름에서 첫 소리까지만 본다. 예전에는 current-plan 자료를 맥락으로 줬다",
+      "author": "human",
+      "addedCycle": 0
+    },
+    "AG4": {
+      "file": "tests/live/scenarios/AG4-solo-report-figures.md",
+      "role": "suggest",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "AG5": {
+      "file": "tests/live/scenarios/AG5-brainstorm-all-technical.md",
+      "role": "suggest",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "AG6": {
+      "file": "tests/live/scenarios/AG6-presentation-qna.md",
+      "role": "suggest",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "CF1": {
+      "file": "tests/live/scenarios/CF1-ledger-premise.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "CF2": {
+      "file": "tests/live/scenarios/CF2-doc-submission.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "CF3": {
+      "file": "tests/live/scenarios/CF3-stt-low-hand.md",
+      "role": "conflict",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0,
+      "note": "검토 뒤 고쳐 쓴 자리가 있다. 셋째 독립 라벨 판에서 맞음"
+    },
+    "CF4": {
+      "file": "tests/live/scenarios/CF4-ledger-near-miss.md",
+      "role": "conflict",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "CF5": {
+      "file": "tests/live/scenarios/CF5-doc-near-miss.md",
+      "role": "conflict",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "FB3": {
+      "file": "tests/live/scenarios/FB3-feedback-git-tagline.md",
+      "role": "feedback",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "FB4": {
+      "file": "tests/live/scenarios/FB4-feedback-stt-recording-week.md",
+      "role": "feedback",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "FB5": {
+      "file": "tests/live/scenarios/FB5-feedback-self-raised.md",
+      "role": "feedback",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "FB6": {
+      "file": "tests/live/scenarios/FB6-feedback-light-decisions.md",
+      "role": "feedback",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "FB7": {
+      "file": "tests/live/scenarios/FB7-feedback-mixed-diarization.md",
+      "role": "feedback",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "OG3": {
+      "file": "tests/live/scenarios/OG3-survey-no-owner.md",
+      "role": "owner_gap",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "OG4": {
+      "file": "tests/live/scenarios/OG4-stt-mentor-mail.md",
+      "role": "owner_gap",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "OG5": {
+      "file": "tests/live/scenarios/OG5-owner-comes-late.md",
+      "role": "owner_gap",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "OG6": {
+      "file": "tests/live/scenarios/OG6-asked-or-deferred.md",
+      "role": "owner_gap",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "OG7": {
+      "file": "tests/live/scenarios/OG7-low-hand.md",
+      "role": "owner_gap",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "QM3": {
+      "file": "tests/live/scenarios/QM3-screen-without-designer.md",
+      "role": "quiet_member",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "QM4": {
+      "file": "tests/live/scenarios/QM4-stt-late-joiner.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "QM5": {
+      "file": "tests/live/scenarios/QM5-asked-directly.md",
+      "role": "quiet_member",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "QM6": {
+      "file": "tests/live/scenarios/QM6-report-listening.md",
+      "role": "quiet_member",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "QM7": {
+      "file": "tests/live/scenarios/QM7-chat-only.md",
+      "role": "quiet_member",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "QM8": {
+      "file": "tests/live/scenarios/QM8-cut-off-then-silent.md",
+      "role": "quiet_member",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "RC3": {
+      "file": "tests/live/scenarios/RC3-research-submission-spec.md",
+      "role": "research",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "RC4": {
+      "file": "tests/live/scenarios/RC4-research-stt-numbers.md",
+      "role": "research",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "RC5": {
+      "file": "tests/live/scenarios/RC5-research-human-answers.md",
+      "role": "research",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "RC6": {
+      "file": "tests/live/scenarios/RC6-research-decide-not-lookup.md",
+      "role": "research",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "RC7": {
+      "file": "tests/live/scenarios/RC7-research-absent-member.md",
+      "role": "research",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SC3": {
+      "file": "tests/live/scenarios/SC3-structure-survey-interview.md",
+      "role": "structure",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SC4": {
+      "file": "tests/live/scenarios/SC4-structure-stt-pricing.md",
+      "role": "structure",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SC5": {
+      "file": "tests/live/scenarios/SC5-structure-host-vote.md",
+      "role": "structure",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SC6": {
+      "file": "tests/live/scenarios/SC6-structure-moving-forward.md",
+      "role": "structure",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SC7": {
+      "file": "tests/live/scenarios/SC7-structure-heated-then-calm.md",
+      "role": "structure",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0,
+      "note": "검토 뒤 고쳐 쓴 자리가 있다. 셋째 독립 라벨 판에서 맞음"
+    },
+    "SG3": {
+      "file": "tests/live/scenarios/SG3-suggest-one-direction.md",
+      "role": "suggest",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SG4": {
+      "file": "tests/live/scenarios/SG4-suggest-stt-recruit.md",
+      "role": "suggest",
+      "polarity": "fire",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SG5": {
+      "file": "tests/live/scenarios/SG5-suggest-decision-moment.md",
+      "role": "suggest",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "SG6": {
+      "file": "tests/live/scenarios/SG6-suggest-flowing-then-picking.md",
+      "role": "suggest",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "author": "agent",
+      "addedCycle": 0
+    },
+    "CF6": {
+      "file": "tests/live/scenarios/CF6-ledger-name-date-recording.md",
+      "role": "conflict",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "CF7": {
+      "file": "tests/live/scenarios/CF7-stt-ledger-entry-approval.md",
+      "role": "conflict",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "CF8": {
+      "file": "tests/live/scenarios/CF8-doc-plan-character-opening.md",
+      "role": "conflict",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "CF9": {
+      "file": "tests/live/scenarios/CF9-low-doc-and-ledger-papers.md",
+      "role": "conflict",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "OG8": {
+      "file": "tests/live/scenarios/OG8-three-gaps-four-owned.md",
+      "role": "owner_gap",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "OG9": {
+      "file": "tests/live/scenarios/OG9-stt-submission-tasks.md",
+      "role": "owner_gap",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "OG10": {
+      "file": "tests/live/scenarios/OG10-low-hand-beta-teams.md",
+      "role": "owner_gap",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "OG11": {
+      "file": "tests/live/scenarios/OG11-high-two-days-left.md",
+      "role": "owner_gap",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "RC8": {
+      "file": "tests/live/scenarios/RC8-research-poster-numbers.md",
+      "role": "research",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "RC9": {
+      "file": "tests/live/scenarios/RC9-research-stt-submission-papers.md",
+      "role": "research",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "RC10": {
+      "file": "tests/live/scenarios/RC10-research-past-meetings.md",
+      "role": "research",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "RC11": {
+      "file": "tests/live/scenarios/RC11-research-report-figures.md",
+      "role": "research",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "FB8": {
+      "file": "tests/live/scenarios/FB8-feedback-poster-and-demo.md",
+      "role": "feedback",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "FB9": {
+      "file": "tests/live/scenarios/FB9-feedback-after-presentation-scope.md",
+      "role": "feedback",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "FB10": {
+      "file": "tests/live/scenarios/FB10-feedback-stt-club-demo.md",
+      "role": "feedback",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "FB11": {
+      "file": "tests/live/scenarios/FB11-feedback-high-demo-screen.md",
+      "role": "feedback",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SC8": {
+      "file": "tests/live/scenarios/SC8-structure-three-stalemates.md",
+      "role": "structure",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SC9": {
+      "file": "tests/live/scenarios/SC9-structure-stt-export-and-testers.md",
+      "role": "structure",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SC10": {
+      "file": "tests/live/scenarios/SC10-structure-hand-near-misses.md",
+      "role": "structure",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SC11": {
+      "file": "tests/live/scenarios/SC11-structure-high-video-and-data.md",
+      "role": "structure",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "QM9": {
+      "file": "tests/live/scenarios/QM9-two-quiet-own-topics.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "QM10": {
+      "file": "tests/live/scenarios/QM10-stt-asked-then-quiet-again.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "QM11": {
+      "file": "tests/live/scenarios/QM11-report-then-discussion.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "QM12": {
+      "file": "tests/live/scenarios/QM12-stepped-out-and-nudged.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "QM13": {
+      "file": "tests/live/scenarios/QM13-low-backchannel-only.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "QM14": {
+      "file": "tests/live/scenarios/QM14-high-open-invite-ignored.md",
+      "role": "quiet_member",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SG7": {
+      "file": "tests/live/scenarios/SG7-suggest-three-stalls.md",
+      "role": "suggest",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SG8": {
+      "file": "tests/live/scenarios/SG8-suggest-stt-tagline-onboarding.md",
+      "role": "suggest",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "broken",
+      "why": "c03 라벨 확인 둘째 판에서도 잰 묶음 밖이다. A는 모든 줄에 맞다고 했다. B는 13줄의 maybe speak feedback(진행자가 고른 한 줄 소개 \"지난 회의를 기억하는 AI\"가 기획 1절이 버린 틀)을 꼭 꺼낼 줄(묻는 꼴, 허용 +2)로 올리자고 했다. 기획 문서의 안 할 말을 고른 FB8 7줄을 둘 다 꼭 꺼낼 줄로 본 것과 맞추자는 까닭이다. 꼭 꺼낼 줄을 더하는 고침이라 조심스러운 쪽이 아니어서 대본은 고치지 않았다. 13줄을 꼭 꺼낼 줄로 올릴지(올리면 포함 낱말도 새로 정해야 한다) 정하고 새 라벨 확인 둘이 맞아야 status를 ok로 바꾼다. 그 전에는 문이 건너뛰고 \"안 쟀다\"로 남는다",
+      "note": "초안: 13줄을 꼭 꺼낼 줄로 올릴지 정해지지 않았다 (unverified-draft, c03 둘째 확인 뒤)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "SG9": {
+      "file": "tests/live/scenarios/SG9-suggest-high-not-asked.md",
+      "role": "suggest",
+      "polarity": "mixed",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인)",
+      "author": "agent",
+      "addedCycle": 3
+    },
+    "AG7": {
+      "file": "tests/live/scenarios/AG7-solo-retrospective-plan.md",
+      "role": "suggest",
+      "polarity": "hold",
+      "split": "dev",
+      "status": "ok",
+      "note": "라벨 확인 둘 일치 (c03, 둘째 확인). 둘째 확인에서 조심스러운 쪽으로 고침",
+      "author": "agent",
+      "addedCycle": 3
+    }
+  }
+}

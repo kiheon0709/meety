@@ -101,7 +101,7 @@ class Stream(unittest.TestCase):
     def test_streams_then_caches(self):
         import numpy as np
 
-        loud = (np.sin(np.arange(4800) / 5) * 8000).astype("<i2").tobytes()
+        loud = (np.sin(np.arange(4800 * 12) / 5) * 8000).astype("<i2").tobytes()  # 2.4초: 18자 문장이 잘린 소리로 보이지 않는 길이
         A = self.fake([loud[:4000], loud[4000:]])
         with mock.patch.object(tts, "_adapter", return_value=A):
             sr, it = tts.stream("문장 하나 열두 글자 넘게 길게.", "qwen3")

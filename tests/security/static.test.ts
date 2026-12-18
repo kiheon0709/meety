@@ -90,25 +90,25 @@ const CODE = [
 
 // 밖으로 나가는 호출이 있는 파일 (코드 추적으로 확인한 목록). 새 파일이 생기면 이 시험이 실패한다 → 데이터 흐름 표를 갱신할 것.
 const OUTBOUND_OK: Record<string, string> = {
-  "src/lib/agent.ts": "Anthropic — 회의 후 정리",
-  "src/lib/live/llm.ts": "Anthropic — 회의 중 watch·speak·verify·summarize",
-  "src/lib/ingest/extract.ts": "Anthropic — 자료 사실 뽑기",
+  "src/lib/ai/anthropic.ts": "Anthropic — 회의 중 watch·speak·verify·summarize, 회의 뒤 정리(agent.ts), 자료 사실 뽑기(ingest/extract.ts). 모두 라우터가 부름",
+  "src/lib/ai/openai-compat.ts": "OpenRouter·Groq·Cerebras·Gemini·OpenAI — 라우팅 표에 있고 키가 있을 때만 (OpenRouter는 ZDR·학습 금지 고정)",
   "src/lib/ingest/diff.ts": "Anthropic — 발표 대본·자료 비교 (개발용)",
   "src/lib/notify.ts": "디스코드 웹훅 (safeFetch)",
+  "src/server/mail.ts": "Resend — 비밀번호 재설정, 초대 메일 (MEETY_MAIL_PROVIDER=resend와 키가 있을 때만)",
   "src/lib/integrations/http.ts": "연동 — 커넥터마다 정해진 공식 호스트만 (security.md ⑫)",
   "src/lib/integrations/oauth.ts": "노션 MCP 인가 서버 (safeFetch로만)",
   "src/lib/integrations/mcp.ts": "노션 원격 MCP 서버 (safeFetch로만, 읽기 도구만)",
   "scripts/notion-register.ts": "사람이 한 번 돌리는 노션 클라이언트 등록 (safeFetch로만)",
   "src/lib/integrations/export.ts": "승인된 결정 → 노션 결정 DB·디스코드 (safeFetch로만)",
   "scripts/live-bench.ts": "Anthropic — 개발용 지연 측정",
-  "src/app/layout.tsx": "글꼴 CDN",
+  "scripts/dataset/lib.ts": "Anthropic, OpenRouter — 시험 자료 만들기와 정답 채점자 (개발용, 11/13 C). 공개 회의 영상 전사와 지어낸 맥락만 보냄",
 };
 
 function outboundFiles(): string[] {
   const hits: string[] = [];
   for (const f of CODE) {
     const s = read(f);
-    const ts = /new Anthropic\(|fetch\(\s*(hook|["'`]https?:\/\/)|safeFetch\(|fetchImpl\(|href="https?:\/\/(?!localhost)/.test(s);
+    const ts = /new Anthropic\(|chat\/completions|fetch\(\s*(hook|["'`]https?:\/\/)|safeFetch\(|fetchImpl\(|href="https?:\/\/(?!localhost)/.test(s);
     const py = /^\s*(import|from)\s+(requests|httpx|aiohttp)\b|urlopen\(\s*["']https?:\/\/(?!localhost|127)/m.test(s);
     if (ts || py) hits.push(f);
   }
@@ -122,9 +122,13 @@ describe("7. 데이터가 밖으로 나가는 곳", () => {
     expect(outboundFiles()).toEqual(expected);
   });
 
+  // 음성 서버 목소리 엔진 중 클라우드로 글(미티 대사)만 보내는 것. 원본 음성은 보내지 않는다 (11/10 4번 실시간 세션)
+  const TEXT_ONLY_OK: Record<string, string> = {
+    "voice/tts/soniox.py": "Soniox 목소리 — 미티 대사(글)만, MEETY_TTS=soniox일 때",
+  };
   it("음성 서버는 원본 음성을 밖으로 보내지 않는다 (네트워크 라이브러리 없음)", () => {
     // 서버가 실제로 불러 쓰는 파일만 (replay.py·fake_meeting.py 같은 개발 도구는 로컬 서버에 붙는 시험용)
-    const server = CODE.filter((x) => /^voice\/(server|segmenter|speakers)\.py$|^voice\/tts\//.test(x));
+    const server = CODE.filter((x) => /^voice\/(server|segmenter|speakers)\.py$|^voice\/tts\//.test(x) && !(x in TEXT_ONLY_OK));
     expect(server.length).toBeGreaterThan(2);
     for (const f of server) {
       const s = read(f);
@@ -149,7 +153,7 @@ describe("7. 데이터가 밖으로 나가는 곳", () => {
 
   it("데이터 흐름 표(attacks.ts A7_FLOWS)의 '밖으로' 항목이 위 파일 목록과 맞다", () => {
     const external = A7_FLOWS.filter((f) => f.dest !== "local" && f.dest !== "huggingface").map((f) => f.dest);
-    expect(new Set(external)).toEqual(new Set(["anthropic", "discord", "notion", "elevenlabs", "cdn"]));
+    expect(new Set(external)).toEqual(new Set(["anthropic", "discord", "notion", "elevenlabs", "soniox", "cdn", "resend"]));
   });
 });
 

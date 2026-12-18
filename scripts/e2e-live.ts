@@ -1,6 +1,6 @@
 // 끝까지(E2E) 시험: 브라우저 대신 노드가 화면이 하는 일을 그대로 한다 (같은 LiveClient 코드).
 //   시나리오 A 음성(wav)을 음성 서버 WS에 실제 속도로 흘림 → final·gap·barge_in을 두뇌로 → SSE 구독
-//   → prepare면 /tts/prefetch, speak면 /tts로 소리를 받아 "재생"(그 길이만큼 tts on) → 회의 끝 체크리스트
+//   → prepare면 /tts/prefetch, speak면 화면처럼 /tts/stream 조각을 받아 "재생"(playPcm, 가짜 시계) → 회의 끝 체크리스트
 // 기대 행동(시나리오 [미티 기대])과 말 끝→미티 첫 소리까지 지연을 단계별로 재서 tests/e2e/results/에 쓴다.
 //
 //   npm run e2e:live -- --fake-brain                 모델 없이 (가짜 두뇌). 음성 서버는 진짜
@@ -15,7 +15,15 @@
 //       --host 기헌  --mode decision|brainstorm|presentation  --participation 0~10  --roles conflict,research,-suggest
 //                   (시작 요청에 실음. 기본: 첫 참석자·decision·참여도는 회의 종류 초깃값·역할은 두뇌 기본)
 //       --free      대본(turns.json)이 있어도 자유 모드로 (같은 날 두 번째 회의 시험 등)
+//       --agenda "제목=기대1|기대2;제목2=기대"   자유 모드 안건과 기대 산출물 (기본: --title 하나, 기대 없음. 역할 빈칸은 기대 산출물 '담당자'로 돈다)
+//       --space-name 이름  스페이스를 이름으로 (그 글이 든 첫 스페이스)
+//       --docs none 자료 없이 (기본: 스페이스에 묶인 자료 전부, 화면 기본과 같게. 11/10까지는 current-plan 하나였다)
+//       --settle    녹음 앞에 조용함을 보내며 미티 여는 말이 끝나길 기다림 (실제 녹음 클립)
+//       --no-end    회의 끝(정리, Opus 호출)을 부르지 않는다 — 짧은 시험을 여러 번 돌릴 때 비용 아끼기
 //       --enroll    회의 전에 voice/recordings/enroll.wav로 네 사람 목소리를 화면과 같은 방법(웹소켓 enroll)으로 등록
+//       --rtt-ms 60 폰 왕복 지연 흉내: 화면(폰)이 주고받는 모든 것(음성 WS, 두뇌 POST·SSE, 목소리 요청·조각)에 한 방향 30ms씩
+//       --out DIR   결과 쓸 곳 (기본 tests/e2e/results)
+// 결과에 "층별 지연" 표가 붙는다 (scripts/measure/layers.ts): 말 끝 → speech_end → final → 두뇌 받음 → 첫 토큰 → 첫 문장 → 목소리 요청 → 첫 소리
 import "./env";
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +31,10 @@ import Database from "better-sqlite3";
 import type { AgentEvent, MeetingMode, StartMeetingReq, VoiceEvent } from "../src/lib/live/contract";
 import { parseRoles, withHostMode } from "../src/components/live/start-req";
 import { LiveClient, fetchStream, wavSeconds, type AudioOut } from "../src/components/live/client";
+import { nodeAudio } from "./measure/node-audio";
+import { delayedFetch, delayedWebSocket } from "./measure/phone-delay";
+import { layerMarkdown, layerRows, type LayerRow } from "./measure/layers";
+import { callCounts, callsText, type Stat } from "./measure/cost-split";
 import { initState, meetyMode, reduce, type LiveAction, type LiveState } from "../src/components/live/state";
 import { startFakeBrain } from "../tests/e2e/fake-brain";
 
@@ -39,6 +51,11 @@ const WAV = opt("wav", "voice/recordings/A-meeting.wav")!;
 const VOICE = opt("voice", `ws://127.0.0.1:${process.env.VOICE_PORT ?? 8767}/ws`)!;
 const SR = 16000;
 const CH = 1024; // 64ms 묶음 (화면과 같음)
+const RTT = Number(opt("rtt-ms", "0"));
+const ONE_WAY = RTT / 2;
+const OUT_DIR = opt("out", path.join("tests", "e2e", "results"))!;
+if (ONE_WAY) (globalThis as { WebSocket: unknown }).WebSocket = delayedWebSocket(WebSocket as never, ONE_WAY);
+const clientFetch = delayedFetch(fetch, ONE_WAY);
 
 if (!FAKE && process.env.LIVE_LLM !== "1") {
   console.log("진짜 두뇌 시험은 모델을 불러서 LIVE_LLM=1일 때만 돌아요. 배선만 보려면 --fake-brain");
@@ -96,7 +113,9 @@ async function main() {
     const dbPath = process.env.GALPI_DB_PATH ?? path.join("data", `meeting-${day}.db`);
     const db = new Database(dbPath, { readonly: true, fileMustExist: true });
     const rows = db.prepare("SELECT id, name FROM spaces ORDER BY created_at").all() as { id: string; name: string }[];
-    spaceId = (rows.find((r) => r.name.includes("5조")) ?? rows[0])?.id ?? "";
+    const want = opt("space-name");
+    spaceId = (want ? rows.find((r) => r.name.includes(want)) : (rows.find((r) => r.name.includes("5조")) ?? rows[0]))?.id ?? "";
+    if (!spaceId) throw new Error(`스페이스를 못 찾음: ${want}`);
     db.close();
   }
   const plain: StartMeetingReq = FREE
@@ -105,7 +124,12 @@ async function main() {
         title: opt("title", `실제 녹음 E2E — ${path.basename(WAV)}`)!,
         participants: opt("participants", "기헌,준영,태은,지호")!.split(","),
         intensity: (opt("intensity", "mid") as StartMeetingReq["intensity"])!,
-        agenda: [{ title: opt("title", "회의")!, expected: [] }],
+        agenda: opt("agenda")
+          ? opt("agenda")!.split(";").map((a) => {
+              const [title, exp = ""] = a.split("=");
+              return { title: title.trim(), expected: exp.split("|").map((x) => x.trim()).filter(Boolean) };
+            })
+          : [{ title: opt("title", "회의")!, expected: [] }],
       }
     : {
         spaceId,
@@ -121,8 +145,8 @@ async function main() {
   const setup = withHostMode(plain, { host: opt("host"), mode: opt("mode", "decision") as MeetingMode, roles: parseRoles(opt("roles")), participation: opt("participation") ? Number(opt("participation")) : undefined });
   if (!FAKE) {
     const docs = (await fetch(`${BRAIN}/api/live/docs?spaceId=${encodeURIComponent(spaceId)}`).then((r) => (r.ok ? r.json() : []))) as { id: string; path: string }[];
-    const plan = docs.find((d) => d.path?.includes("current-plan"));
-    if (plan) setup.docIds = [plan.id];
+    // 그 스페이스에 묶인 자료 전부 (화면 기본과 같게). --docs none이면 자료 없이
+    if (opt("docs") !== "none") setup.docIds = docs.map((d) => d.id);
   }
   const t0 = Date.now();
   const sr = await fetch(`${BRAIN}/api/live/start`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(setup) });
@@ -133,7 +157,7 @@ async function main() {
   // ── 소리: "재생"은 마이크 입력 쪽 섞개에 넣고, 실제 시간만큼 흘려 보낸다 ─────────
   let echoQ: Int16Array[] = [];
   let echoDone: (() => void) | null = null;
-  const nodeAudio: AudioOut = {
+  const wavAudio: AudioOut = {
     play(w) {
       let stopped = false;
       let finish!: (ok: boolean) => void;
@@ -159,6 +183,17 @@ async function main() {
       };
     },
   };
+  // 화면과 같이 /tts/stream 조각을 오는 대로 재생. 에코면 조각이 "나는" 때 0.35배로 0.03초 늦게 마이크 입력에 섞는다
+  const audio = nodeAudio({
+    play: wavAudio.play,
+    onSound: ECHO
+      ? (pcm) => {
+          const q = new Int16Array(pcm.length);
+          for (let i = 0; i < pcm.length; i++) q[i] = Math.round(pcm[i] * 0.35);
+          setTimeout(() => echoQ.push(q), 30);
+        }
+      : undefined,
+  });
 
   // ── 기록 ──
   type Rec = { at: number; kind: string; data?: unknown };
@@ -172,14 +207,18 @@ async function main() {
   let meetySpoke = 0; // 미티가 소리를 낸 횟수
   let lastSpeechEndAt = 0;
   const audioAt: number[] = []; // 보낸 오디오 0.1초마다의 벽시계 (말 끝 시각 → 벽시계)
+  const chunkWall: number[] = []; // 보낸 묶음마다 보낸 때 (wavPosAt과 같은 번호)
+  // 음성 서버에 붙을 때마다(start를 보낸 때) 그때까지 보낸 묶음 수 — 다시 붙으면 서버 오디오 시계와 말 id가 0부터 다시다
+  const epochs: { at: number; base: number }[] = [];
   const client = new LiveClient({
     meetingId,
     token: controlToken,
     brain: BRAIN,
     voiceUrl: VOICE,
     dispatch,
-    openStream: fetchStream(fetch),
-    audio: nodeAudio,
+    openStream: fetchStream(clientFetch),
+    fetch: clientFetch,
+    audio,
     participants: setup.participants,
     trace: (kind, data) => {
       const at = Date.now() - t0;
@@ -188,6 +227,7 @@ async function main() {
       if (kind === "voice" && t === "final") lastFinalAt = at;
       if (kind === "voice" && t === "speech_end") lastSpeechEndAt = at;
       if (kind === "first_sound") meetySpoke++;
+      if (kind === "ws_send" && t === "start") epochs.push({ at, base: wavPosAt.length });
     },
   });
   client.connectStream();
@@ -209,6 +249,7 @@ async function main() {
         const c = new Int16Array(CH);
         c.set(part.subarray(k, k + CH));
         client.sendPcm(c.buffer);
+        chunkWall[wavPosAt.length] = Date.now() - t0;
         wavPosAt.push(-1);
         enrollSamples += CH;
         await new Promise((r) => setTimeout(r, (CH / SR) * 1000));
@@ -221,6 +262,25 @@ async function main() {
     }
   }
   client.begin({ save: flag("save") });
+  // --settle: 녹음을 흘리기 전에 조용함을 보내며 미티가 여는 말을 끝내길 기다린다 (실제 녹음 클립 시험: 클립이 여는 말과 겹치지 않게).
+  // 3초 넘었고, 미티가 말하는 중·할 말 있음이 아니고, (한 번 말했거나 10초 지남)이 1.5초 이어지면 시작. 최대 30초
+  let leadSamples = enrollSamples;
+  if (flag("settle")) {
+    const s0 = Date.now();
+    let calmFrom = 0;
+    for (;;) {
+      const el = Date.now() - s0;
+      const calm = el > 3000 && !client.isSpeaking() && !["speaking", "has_something"].includes(meetyMode(state)) && (meetySpoke > 0 || el > 10_000);
+      calmFrom = calm ? calmFrom || Date.now() : 0;
+      if ((calmFrom && Date.now() - calmFrom > 1500) || el > 30_000) break;
+      client.sendPcm(new Int16Array(CH).buffer);
+      chunkWall[wavPosAt.length] = Date.now() - t0;
+      wavPosAt.push(-1);
+      leadSamples += CH;
+      await new Promise((r) => setTimeout(r, (CH / SR) * 1000));
+    }
+    console.log(`여는 말 기다림 ${((leadSamples - enrollSamples) / SR).toFixed(1)}초 (미티 말 ${meetySpoke}번)`);
+  }
 
   // ── 자원: 음성 서버·앱 프로세스의 메모리(RSS)·CPU를 10초마다 ──
   const { execSync } = await import("node:child_process");
@@ -293,11 +353,12 @@ async function main() {
       for (let i = 0; i < n; i++) chunk[i] = Math.max(-32768, Math.min(32767, chunk[i] + q[i]));
       echoQ[0] = q.subarray(n);
       if (!echoQ[0].length) {
-        echoQ = [];
-        (echoDone as (() => void) | null)?.();
+        echoQ.shift();
+        if (!echoQ.length) (echoDone as (() => void) | null)?.();
       }
     }
     client.sendPcm(chunk.buffer);
+    chunkWall[wavPosAt.length] = Date.now() - t0;
     wavPosAt.push(holding ? -1 : pos - CH);
     sentSamples += CH;
     while (audioAt.length <= Math.floor(sentSamples / 1600)) audioAt.push(Date.now() - t0);
@@ -308,16 +369,52 @@ async function main() {
   for (let i = 0; i < 40 && (client.isSpeaking() || meetyMode(state) === "has_something"); i++) await new Promise((r) => setTimeout(r, 250));
   // 손 든 건 그대로 두고 회의 끝
   const endAt = Date.now() - t0;
-  const res = await client.end();
-  for (let i = 0; i < 120 && !state.checklist.length; i++) await new Promise((r) => setTimeout(r, 250));
+  const res = flag("no-end") ? ({} as Awaited<ReturnType<typeof client.end>>) : await client.end();
+  for (let i = 0; i < 120 && !flag("no-end") && !state.checklist.length; i++) await new Promise((r) => setTimeout(r, 250));
   await new Promise((r) => setTimeout(r, 500));
   client.close();
   await fake?.close();
 
   clearInterval(sampler);
   sample();
+
+  // ── 층별 지연 ──
+  // 음성 서버 오디오 시계(초) → 그 소리를 보낸 벽시계(ms)
+  const baseAt = (at: number) => [...epochs].reverse().find((e) => e.at <= at)?.base ?? 0;
+  const audioWall = (t: number, at: number) => {
+    const b = baseAt(at);
+    const i = Math.max(0, Math.min(b + Math.floor((t * SR) / CH), chunkWall.length - 1));
+    return chunkWall[i] + ((t * SR - (i - b) * CH) / SR) * 1000;
+  };
+  // 음성 서버 오디오 시계 → wav 시각(초). 기다리던 구간(조용함)이면 그 앞 마지막 소리 끝
+  const wavBefore = (t: number, at: number) => {
+    const b = baseAt(at);
+    const i = Math.min(b + Math.floor((t * SR) / CH), wavPosAt.length - 1);
+    if (i >= 0 && wavPosAt[i] >= 0) return (wavPosAt[i] + (t * SR - (i - b) * CH)) / SR;
+    for (let j = i - 1; j >= 0; j--) if (wavPosAt[j] >= 0) return (wavPosAt[j] + CH) / SR;
+    return NaN;
+  };
+  // wav 시각 → 그 표본을 보낸 벽시계
+  const wavWall = (w: number) => {
+    const x = w * SR;
+    const i = wavPosAt.findIndex((p) => p >= 0 && p <= x && x < p + CH);
+    return i < 0 ? NaN : chunkWall[i] + ((x - wavPosAt[i]) / SR) * 1000;
+  };
+  // 대본이 있으면 사람 말 끝 = 대본의 그 줄 끝 (VAD 끝에서 0.1초 여유를 뺀 때와 가장 가까운 줄)
+  const humanEndOf = turns.length
+    ? (f: { t1: number }, at: number) => {
+        const w = wavBefore(f.t1 - 0.1, at);
+        const near = turns.filter((t) => Math.abs(t.t1 - w) < 1.5).sort((a, b) => Math.abs(a.t1 - w) - Math.abs(b.t1 - w))[0];
+        return near ? wavWall(near.t1) : undefined;
+      }
+    : undefined;
+  const layers = layerRows(log, { oneWayMs: ONE_WAY, humanEndOf, audioWall });
+  const reconnects = Math.max(0, epochs.length - 1);
+  const stalls = log.filter((l) => l.kind === "voice_stall").length;
+  const health = reconnects || stalls ? `\n> ⚠️ 음성 서버에 다시 붙음 ${reconnects}번 (멎음 감지 ${stalls}번). 그 사이 말은 빠졌다 — 이 판은 기준값으로 쓰지 않는다\n` : "";
+  const layerMd = health + layerMarkdown(layers, `층별 지연${RTT ? ` (폰 왕복 ${RTT}ms 흉내)` : ""}`) + serverLatMd(t0);
   if (FREE) {
-    await freeReport({ log, t0, meetingId, controlToken, BRAIN, res: usage, watch, endAt, state, setup });
+    await freeReport({ log, t0, meetingId, controlToken, BRAIN, res: usage, watch, endAt, state, setup, layers, layerMd, reconnects, stalls, lead: leadSamples / SR });
     process.exit(0);
   }
 
@@ -417,10 +514,12 @@ async function main() {
   const d = new Date();
   const p2 = (n: number) => String(n).padStart(2, "0");
   const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
-  const tag = `A-${FAKE ? "fake" : "live"}${ECHO ? "-echo" : ""}${WAIT ? "" : "-nowait"}${flag("enroll") ? "-enroll" : ""}`;
-  const dir = path.join("tests", "e2e", "results");
+  const tag = `A-${FAKE ? "fake" : "live"}${ECHO ? "-echo" : ""}${WAIT ? "" : "-nowait"}${flag("enroll") ? "-enroll" : ""}${RTT ? `-rtt${RTT}` : ""}`;
+  const dir = OUT_DIR;
   fs.mkdirSync(dir, { recursive: true });
   const ms = (n: number | null) => (n == null || Number.isNaN(n) ? "–" : `${Math.round(n)}`);
+  const brain = await brainState(BRAIN, meetingId, controlToken);
+  const calls = callCounts({ brain: brain as { stats: Stat[]; decideStats?: Stat[] }, log });
   const md = [
     `# E2E ${tag} — ${stamp}`,
     "",
@@ -432,6 +531,8 @@ async function main() {
     "| --- | --- | --- |",
     ...checks.map((c) => `| ${c.ok ? "✅" : "❌"} | ${c.name} | ${c.note.replace(/\|/g, "/")} |`),
     "",
+    `판단 호출: ${callsText(calls)}${brain.cost != null ? ` · 두뇌 비용(decide 포함) $${brain.cost.toFixed(4)}` : ""}`,
+    "",
     "## 말 끝 → 미티 첫 소리 (ms)",
     "",
     "| 말 | 계기 | 받아쓰기(말 끝→final) | 판단(final→speak) | queued | prepare | TTS(speak→첫 소리) | TTS 서버 | **합계** |",
@@ -440,6 +541,7 @@ async function main() {
     "",
     `에코: echo 표시된 final ${echoFinals}개 · 미티 자기 소리라 두뇌에 안 넘긴 것 ${echoDropped}개 · barge_in ${bargeIns}번`,
     "",
+    layerMd,
     "## 받아쓰기",
     "",
     ...finals.map((f) => `- [${(f.at / 1000).toFixed(1)}s] ${f.ev.speaker ?? "?"}${f.ev.echo ? " (echo)" : ""}: ${f.ev.text}`),
@@ -449,8 +551,9 @@ async function main() {
     ...agent.filter((a) => a.ev.type !== "latency").map((a) => `- [${(a.at / 1000).toFixed(1)}s] ${a.ev.type} ${JSON.stringify(a.ev).slice(0, 160)}`),
   ].join("\n");
   fs.writeFileSync(path.join(dir, `${tag}-${stamp}.md`), md + "\n");
-  fs.writeFileSync(path.join(dir, `${tag}-${stamp}.json`), JSON.stringify({ tag, checks, lat, echoFinals, echoDropped, bargeIns, log }, null, 1));
+  fs.writeFileSync(path.join(dir, `${tag}-${stamp}.json`), JSON.stringify({ tag, rtt: RTT, wav: WAV, durationS: endAt / 1000, sessionId: res.sessionId ?? null, reconnects, stalls, checks, lat, layers, cost: brain.cost, brain: { stats: brain.stats, ...(brain.decideStats ? { decideStats: brain.decideStats } : {}), tokenLog: brain.tokenLog }, echoFinals, echoDropped, bargeIns, log }, null, 1));
   console.log(md.split("## 받아쓰기")[0]);
+  console.log(`json: ${path.join(dir, `${tag}-${stamp}.json`)}`);
   console.log(`→ ${path.join(dir, `${tag}-${stamp}.md`)}`);
   process.exit(checks.every((c) => c.ok) ? 0 : 1);
 }
@@ -504,6 +607,11 @@ async function freeReport(o: {
   endAt: number;
   state: LiveState;
   setup: StartMeetingReq;
+  layers: LayerRow[];
+  layerMd: string;
+  reconnects: number;
+  stalls: number;
+  lead: number; // 녹음 앞에 보낸 소리(등록·여는 말 기다림, 초) — 서버 오디오 시계 = lead + 녹음 시각
 }) {
   const voice = o.log.filter((l) => l.kind === "voice").map((l) => ({ at: l.at, ev: l.data as VoiceEvent }));
   const agent = o.log.filter((l) => l.kind === "agent").map((l) => ({ at: l.at, ev: l.data as AgentEvent }));
@@ -516,13 +624,8 @@ async function freeReport(o: {
   const brainLat = agent.filter((a) => a.ev.type === "latency").map((a) => a.ev as Extract<AgentEvent, { type: "latency" }>);
   const byRole = (r: string) => brainLat.filter((l) => l.role === r).map((l) => l.ms);
   // 비용 (두뇌 확인용 상태, 회의 열쇠 필요)
-  let cost: number | null = null;
-  try {
-    const st = await fetch(`${o.BRAIN}/api/live/${encodeURIComponent(o.meetingId)}/state`, { headers: o.controlToken ? { "x-live-token": o.controlToken } : {} }).then((r) => r.json());
-    cost = typeof st.cost === "number" ? st.cost : null;
-  } catch {
-    /* 가짜 두뇌 */
-  }
+  const brain = await brainState(o.BRAIN, o.meetingId, o.controlToken);
+  const cost = brain.cost;
   // 받아쓰기 오류율: 흘린 구간 전체를 한 번에 견준다. 보정 전사는 긴 문단마다 시각이 하나라(00:42 문단이 몇 분짜리) 5분 창으로 자르면 어긋난다.
   // 끝은 흘린 길이까지 시작한 문단만 (마지막 문단이 넘쳐 들어가면 그만큼 오류로 잡힌다), 맞장구는 정답에 거의 없어서 받아쓴 쪽이 더 길다
   const cerRows: string[] = [];
@@ -557,7 +660,7 @@ async function freeReport(o: {
   const d = new Date();
   const p2 = (n: number) => String(n).padStart(2, "0");
   const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
-  const tag = `${path.basename(WAV, ".wav")}-${FAKE ? "fake" : "live"}`;
+  const tag = `${path.basename(WAV, ".wav")}-${FAKE ? "fake" : "live"}${RTT ? `-rtt${RTT}` : ""}`;
   const speaks = agent.filter((a) => a.ev.type === "speak").map((a) => a.ev as Extract<AgentEvent, { type: "speak" }>);
   const hands = agent.filter((a) => a.ev.type === "hand_raise").map((a) => a.ev as Extract<AgentEvent, { type: "hand_raise" }>);
   const md = [
@@ -578,13 +681,15 @@ async function freeReport(o: {
     `| 받아쓰기 글자 오류율 (보정 전사 기준) | ${Number.isFinite(cer) ? (cer * 100).toFixed(1) + "%" : "–"} | |`,
     `| 받아쓰기 지연 speech_end→final p50 / p90 / 최대 (ms) | ${r0(pct(sttLag, 0.5))} / ${r0(pct(sttLag, 0.9))} / ${r0(Math.max(...sttLag, 0))} | |`,
     `| 두뇌 감시(watch) 판단 p50 / p90 (ms) | ${r0(pct(byRole("watch"), 0.5))} / ${r0(pct(byRole("watch"), 0.9))} (${byRole("watch").length}번) | |`,
-    `| 두뇌 비용 (회의 중) | ${cost == null ? "–" : "$" + cost.toFixed(4)} | |`,
+    `| 판단 호출 수 (watch는 partial 미리 판단 포함) | ${callsText(callCounts({ brain: brain as { stats: Stat[]; decideStats?: Stat[] }, finals: finals.map((f) => f.ev) }))} | 마디당 watch 1.1 이하 |`,
+    `| 두뇌 비용 (회의 중, decide 포함) | ${cost == null ? "–" : "$" + cost.toFixed(4)} | |`,
     `| 음성 서버 메모리 최대 / CPU 평균·최대 | ${r0(maxOf("voice", "rss"))} MB / ${r0(avgOf("voice", "cpu"))}%·${r0(maxOf("voice", "cpu"))}% | |`,
     `| 앱(Next) 메모리 최대 / CPU 평균·최대 | ${r0(maxOf("app", "rss"))} MB / ${r0(avgOf("app", "cpu"))}%·${r0(maxOf("app", "cpu"))}% | |`,
     `| 끝까지 살아 있음 (음성 / 앱) | ${alive(o.watch.voice) ? "예" : "아니오"} / ${FAKE ? "-" : alive(o.watch.app) ? "예" : "아니오"} | 예 |`,
     `| 회의 끝 정리 회의 | ${o.state.sessionId ?? "–"} | |`,
     "",
     ...(cerRows.length ? ["## 받아쓰기 오류율 (흘린 구간 전체)", "", "| 구간 | 정답 글자 | 받아쓴 글자 | 오류율 |", "| --- | --- | --- | --- |", ...cerRows, ""] : []),
+    o.layerMd,
     "## 미티 이벤트 (latency 빼고)",
     "",
     ...agent.filter((a) => a.ev.type !== "latency").map((a) => `- [${(a.at / 1000).toFixed(1)}s] ${a.ev.type} ${JSON.stringify(a.ev).slice(0, 200)}`),
@@ -599,12 +704,50 @@ async function freeReport(o: {
     "",
     ...finals.slice(0, 40).map((f) => `- [${f.ev.t0.toFixed(0)}s] ${f.ev.speaker ?? "?"}${f.ev.echo ? " (echo)" : ""}: ${f.ev.text}`),
   ].join("\n");
-  const dir = path.join("tests", "e2e", "results");
+  const dir = OUT_DIR;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, `${tag}-${stamp}.md`), md + "\n");
-  fs.writeFileSync(path.join(dir, `${tag}-${stamp}.json`), JSON.stringify({ tag, cer, sttLag, res: o.res, agent: agent.map((a) => ({ at: a.at, ev: a.ev })), finals: finals.map((f) => f.ev) }, null, 1));
+  fs.writeFileSync(path.join(dir, `${tag}-${stamp}.json`), JSON.stringify({ tag, rtt: RTT, wav: WAV, durationS: o.endAt / 1000, sessionId: o.state.sessionId ?? null, brain: { stats: brain.stats, ...(brain.decideStats ? { decideStats: brain.decideStats } : {}), tokenLog: brain.tokenLog }, lead: o.lead, reconnects: o.reconnects, stalls: o.stalls, cer, sttLag, cost, layers: o.layers, speaks: speaks.map((s) => ({ kind: s.kind, text: s.text })), res: o.res, agent: agent.map((a) => ({ at: a.at, ev: a.ev })), finals: finals.map((f) => ({ at: f.at, ...f.ev })) }, null, 1));
   console.log(md.split("## 받아쓰기 오류율")[0].split("## 미티 이벤트")[0]);
+  console.log(o.layerMd);
+  console.log(`json: ${path.join(dir, `${tag}-${stamp}.json`)}`);
   console.log(`→ ${path.join(dir, `${tag}-${stamp}.md`)}`);
+}
+
+// 두뇌가 센 이 회의의 모델 비용 (회의 열쇠 필요). 가짜 두뇌면 null
+// 두뇌 디버그 상태(개발 모드 /state): 비용 합과 모델 호출마다의 기록(역할·모델·토큰·비용) — 비용 쪼개기(scripts/measure/cost-split.ts)가 쓴다
+// decideStats: 앞단 결정 호출 (01ee4fb~, m.stats와 따로). 없는 두뇌면 null
+type BrainState = { cost: number | null; stats: unknown[]; decideStats: unknown[] | null; tokenLog: unknown[] };
+async function brainState(brain: string, meetingId: string, token?: string): Promise<BrainState> {
+  try {
+    const st = await fetch(`${brain}/api/live/${encodeURIComponent(meetingId)}/state`, { headers: token ? { "x-live-token": token } : {} }).then((r) => r.json());
+    return { cost: typeof st.cost === "number" ? st.cost : null, stats: Array.isArray(st.stats) ? st.stats : [], decideStats: Array.isArray(st.decideStats) ? st.decideStats : null, tokenLog: Array.isArray(st.tokenLog) ? st.tokenLog : [] };
+  } catch {
+    return { cost: null, stats: [], decideStats: null, tokenLog: [] };
+  }
+}
+
+// 음성 서버가 남긴 턴별 지연(voice/server.py lat_write, data/meeting-logs/latency-날짜.jsonl) 가운데 이 실행 동안의 것.
+// 서버 시계로 잰 값이라 위 표(클라이언트 기록)를 맞춰 보는 데 쓴다. 서버는 final 뒤 처음 온 목소리 요청을 그 턴의 대답으로 본다(받침말이면 받침말)
+function serverLatMd(t0: number): string {
+  const d = new Date(t0);
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const file = opt("voice-lat", path.join("data", "meeting-logs", `latency-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}.jsonl`))!;
+  if (!fs.existsSync(file)) return "";
+  const since = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  const rows = fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, number | string | null>).filter((r) => String(r.at) >= since);
+  if (!rows.length) return "";
+  const cols = ["말끝판정", "받아쓰기", "두뇌", "목소리첫조각", "재생시작", "말끝→첫소리"];
+  const med = (xs: number[]) => {
+    const s = [...xs].sort((a, b) => a - b);
+    return s.length ? s[s.length >> 1] : NaN;
+  };
+  const out = ["### 음성 서버 기록 (서버 시계, 턴마다 첫 목소리 요청까지)", "", `${rows.length}턴 (${file})`, "", "| 구간 | 수 | 중앙값 ms |", "| --- | --- | --- |"];
+  for (const c of cols) {
+    const xs = rows.map((r) => r[c]).filter((x): x is number => typeof x === "number");
+    out.push(`| ${c} | ${xs.length} | ${xs.length ? Math.round(med(xs)) : "–"} |`);
+  }
+  return out.join("\n") + "\n";
 }
 
 main().catch((e) => {

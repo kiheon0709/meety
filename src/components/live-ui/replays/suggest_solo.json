@@ -1,0 +1,97 @@
+{
+ "title": "발표 준비 1:1",
+ "participants": [
+  "기헌"
+ ],
+ "participation": 7,
+ "at": 2,
+ "acts": [
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 1,
+    "t0": 1,
+    "t1": 2,
+    "text": "오늘은 발표 준비 얘기 좀 하자.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 2,
+    "t0": 2,
+    "t1": 3,
+    "text": "슬라이드는 내가 만들고 있는데, 뭐부터 해야 할지 모르겠네.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "agent",
+   "ev": {
+    "type": "speak",
+    "actionId": "e3fce279-3dee-42aa-9c08-dad2f0f01cda",
+    "kind": "suggest",
+    "text": "11월 2일 제출이라 발표 자료부터 이번 주에 끝내면 어때요?",
+    "sentences": [
+     "11월 2일 제출이라 발표 자료부터 이번 주에 끝내면 어때요?"
+    ],
+    "evidence": [
+     {
+      "label": "팀 기획 메모 — 첫머리",
+      "quote": "제출 마감은 11월 2일이다.",
+      "docId": "role-plan-fcc79f",
+      "loc": "첫머리"
+     }
+    ],
+    "leadMs": 800
+   }
+  },
+  {
+   "src": "ui",
+   "type": "sentence",
+   "actionId": "e3fce279-3dee-42aa-9c08-dad2f0f01cda",
+   "index": 0
+  },
+  {
+   "src": "ui",
+   "type": "spoken",
+   "actionId": "e3fce279-3dee-42aa-9c08-dad2f0f01cda"
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 3,
+    "t0": 3,
+    "t1": 4,
+    "text": "아 그렇지. 그럼 시연 영상은 누가 찍지.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 4,
+    "t0": 4,
+    "t1": 5,
+    "text": "음.",
+    "speaker": "기헌"
+   }
+  },
+  {
+   "src": "voice",
+   "ev": {
+    "type": "final",
+    "id": 5,
+    "t0": 5,
+    "t1": 6,
+    "text": "알겠어, 일단 내가 정리해 볼게.",
+    "speaker": "기헌"
+   }
+  }
+ ]
+}

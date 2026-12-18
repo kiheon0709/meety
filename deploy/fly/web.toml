@@ -1,0 +1,42 @@
+# 미티 웹 (Fly.io 도쿄). 주소 https://<앱>.fly.dev
+# 레포 맨 위에서: fly deploy . --config deploy/fly/web.toml --dockerfile Dockerfile
+# 실제로 올려 보지는 않았다 (11/13). 순서와 비밀값은 docs/plan/beta-ready-2026-11-13.md 5-1
+app = "meety-web"
+primary_region = "nrt"
+
+[env]
+  MEETY_EPHEMERAL = "1"
+  # 작업자와 음성 서버는 Fly 안쪽 망(.internal)으로
+  RT_INTERNAL_URL = "http://meety-rt.internal:8904"
+  MEETY_VOICE_HTTP_URL = "http://meety-voice.internal:8804"
+  # Fly 앞단이 붙이는 진짜 사용자 IP 머리
+  MEETY_IP_HEADERS = "fly-client-ip"
+  MEETY_IP_LIMIT_SCALE = "5"
+  # 새 팀 회의 준비 기본: 브레인스토밍(참여도 8, 역할 일곱) (베타 문서 6장)
+  MEETY_DEFAULT_MODE = "brainstorm"
+  MEETY_TEAM_MAX_MINUTES = "10" # 베타 팀마다 회의를 모두 합쳐 10분까지 (웹과 작업자 같은 값)
+  MEETY_MAX_MONTHLY_COST_USD = "10"
+  MEETY_MAX_MEETING_COST_USD = "2"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+# 올린 원본과 사실 캐시 (/data). 웹은 한 대만 (요청 제한을 메모리에 센다)
+[mounts]
+  source = "meety_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"

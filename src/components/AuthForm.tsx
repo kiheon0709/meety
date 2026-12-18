@@ -34,14 +34,14 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next: strin
         {mode === "login" ? (
           <>
             처음이세요?{" "}
-            <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-blue hover:underline underline-offset-4">
+            <Link href={`/old/signup?next=${encodeURIComponent(next)}`} className="text-blue hover:underline underline-offset-4">
               가입하기
             </Link>
           </>
         ) : (
           <>
             이미 계정이 있어요?{" "}
-            <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-blue hover:underline underline-offset-4">
+            <Link href={`/old/login?next=${encodeURIComponent(next)}`} className="text-blue hover:underline underline-offset-4">
               로그인
             </Link>
           </>

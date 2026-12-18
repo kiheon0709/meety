@@ -1,0 +1,101 @@
+# 베타: 맥미니 한 대에서 켜고 터널로 https 주소 하나만 연다 (docs/plan/beta-ready-2026-11-13.md 5-2).
+#   밖에서 닿는 곳은 터널 → 127.0.0.1:8080(Caddy) 하나다. 웹(/), 작업자(/rt)는 Caddy가 나눈다. 음성 서버와 DB는 안에서만.
+#   값은 같은 폴더의 .env.beta (git 제외): PUBLIC_URL, RT_PUBLIC_URL, 비밀값 다섯, 키 셋. 예시는 env.beta.example
+#   docker compose --env-file .env.beta up -d --build
+name: meety-beta
+
+x-env: &env
+  DATABASE_URL: ${DATABASE_URL:-postgres://meety:meety-beta-local@postgres:5432/meety}
+  MEETY_STORE: postgres
+  MEETY_EPHEMERAL: "1"
+  # 팀마다 회의를 모두 합쳐 10분까지 (두뇌가 남은 1분에 알리고 다 되면 정리까지 끝낸다). 팀당 회의 수는 비우면 제한 없음
+  MEETY_TEAM_MAX_MINUTES: ${MEETY_TEAM_MAX_MINUTES:-10}
+  MEETY_MAX_MEETINGS_PER_TEAM: ${MEETY_MAX_MEETINGS_PER_TEAM:-}
+
+services:
+  # 베타용 DB를 따로 (개발 DB와 섞지 않게). Supabase를 쓰면 .env.beta의 DATABASE_URL을 바꾸고 이 서비스는 그냥 둔다
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: meety, POSTGRES_PASSWORD: meety-beta-local, POSTGRES_DB: meety }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U meety -d meety"], interval: 2s, timeout: 3s, retries: 30 }
+    restart: unless-stopped
+    mem_limit: 512m
+
+  migrate:
+    build: { context: ../.., target: migrate }
+    image: meety-migrate:beta
+    environment: { DATABASE_URL: "${DATABASE_URL:-postgres://meety:meety-beta-local@postgres:5432/meety}" }
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  web:
+    build: { context: ../.. }
+    image: meety-web:beta
+    env_file: .env.beta
+    environment:
+      <<: *env
+      BETTER_AUTH_URL: ${PUBLIC_URL}
+      APP_URL: ${PUBLIC_URL}
+      RT_INTERNAL_URL: http://rt:8904
+      RT_PUBLIC_URL: ${RT_PUBLIC_URL}
+      MEETY_VOICE_HTTP_URL: http://voice:8804
+      # 터널(Cloudflare)이 붙여 주는 진짜 사용자 IP 머리. Caddy가 x-forwarded-for를 다시 쓰므로 이것을 본다
+      MEETY_IP_HEADERS: cf-connecting-ip
+      MEETY_IP_LIMIT_SCALE: ${MEETY_IP_LIMIT_SCALE:-5}
+      # 새 팀 회의 준비 기본: 브레인스토밍(참여도 8, 역할 일곱). 같이 이야기하는 팀원을 보여 주려고 (베타 문서 6장)
+      MEETY_DEFAULT_MODE: ${MEETY_DEFAULT_MODE:-brainstorm}
+      MEETY_MAX_MONTHLY_COST_USD: ${MEETY_MAX_MONTHLY_COST_USD:-10}
+      MEETY_MAX_MEETING_COST_USD: ${MEETY_MAX_MEETING_COST_USD:-2}
+    volumes: [webdata:/data]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    mem_limit: 1g
+
+  rt:
+    build: { context: ../.., dockerfile: services/realtime/Dockerfile }
+    image: meety-rt:beta
+    # 이미지 CMD가 node로 작업자를 바로 띄운다(감싸개 없음). PID 1은 docker init이 맡고 SIGTERM을 작업자에 넘긴다
+    init: true
+    env_file: .env.beta
+    environment:
+      <<: *env
+      RT_STORE: postgres
+      RT_BRAIN: local
+      # 지연 스위치 (docs/plan/latency-500-2026-11-13.md 9장): 받침말 첫 소리 639 → 330ms, 끼어듦 늘지 않음. 두뇌가 이 작업자 안이라 여기에만
+      MEETY_EARLY_ACK: ${MEETY_EARLY_ACK:-1}
+      RT_REPLY_QUIET_MS: ${RT_REPLY_QUIET_MS:-0}
+      RT_VOICE_URL: ws://voice:8804/ws
+      RT_PUBLIC_URL: ${RT_PUBLIC_URL}
+      RT_ALLOWED_ORIGINS: ${PUBLIC_URL}
+      RT_MAX_MEETINGS: ${RT_MAX_MEETINGS:-8}
+      MEETY_MAX_MONTHLY_COST_USD: ${MEETY_MAX_MONTHLY_COST_USD:-10}
+      MEETY_MAX_MEETING_COST_USD: ${MEETY_MAX_MEETING_COST_USD:-2}
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    mem_limit: 2g
+
+  voice:
+    build: ../../voice
+    image: meety-voice:beta
+    env_file: .env.beta
+    environment:
+      VOICE_ALLOWED_ORIGINS: ${PUBLIC_URL}
+      MEETY_EPHEMERAL: "1"
+      MEETY_TTS: soniox
+      SONIOX_TTS_VOICE: ${SONIOX_TTS_VOICE:-Jiwoo}
+      # 긴 말 확정 106~132ms 앞당김 (지연 9장)
+      VOICE_EARLY_IDENT_S: ${VOICE_EARLY_IDENT_S:-0.05}
+    volumes: [models:/models]
+    restart: unless-stopped
+    mem_limit: 3g
+
+  # 밖으로 여는 곳은 이것 하나. 127.0.0.1에만 묶어 같은 와이파이에서도 직접 못 들어오게 한다 (터널만)
+  proxy:
+    image: caddy:2-alpine
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro]
+    ports: ["127.0.0.1:${PROXY_PORT:-8080}:8080"]
+    depends_on: [web, rt]
+    restart: unless-stopped
+
+volumes: { pgdata: {}, webdata: {}, models: {} }

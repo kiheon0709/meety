@@ -1,55 +1,51 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getUser } from "@/lib/auth";
-import { getInvite, getSpace, listMembers, memberForUser } from "@/lib/service";
-import { joinAction } from "@/lib/actions";
-import { AvatarStack } from "@/components/ui";
+import { serverApi, NotFound } from "@/lib/client-api/server";
+import { ButtonLink, Card, EmptyState, MeetyFace, Wordmark } from "@/components/ds";
+import { JoinPanel } from "@/components/app/JoinPanel";
+import { dateLabel } from "@/components/app/format";
 
-export const dynamic = "force-dynamic";
+export const metadata = { title: "팀 초대" };
 
+// 초대 받기. 로그인 없이 열린다. 로그인이 안 됐으면 가입이나 로그인 뒤 이 주소로 돌아온다.
 export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   const { token } = await params;
-  const inv = getInvite(token);
-  const space = inv ? getSpace(inv.space_id) : undefined;
-  if (!inv || !space) {
-    return (
-      <div className="mx-auto max-w-sm px-5 py-20 text-center">
-        <h1 className="text-[24px] font-bold tracking-[-0.03em]">초대 링크가 유효하지 않아요</h1>
-        <p className="text-ink-2 mt-2 text-[14px]">팀원에게 새 링크를 받아주세요.</p>
-      </div>
-    );
-  }
-  const user = await getUser();
-  if (user && memberForUser(space.id, user.id)) redirect(`/s/${space.id}`);
-  const members = listMembers(space.id);
-  const next = `/join/${token}`;
+  const api = await serverApi({ redirectOn401: false });
+  const preview = await api.invitePreview(token).catch((e) => (e instanceof NotFound ? null : Promise.reject(e)));
+  const me = preview?.valid ? await api.me().catch(() => null) : null;
+  const here = `/join/${encodeURIComponent(token)}`;
 
   return (
-    <div className="mx-auto max-w-sm px-5 py-16 text-center">
-      <div className="fade-up">
-        <AvatarStack members={members} size={36} max={5} />
-        <h1 className="mt-4 text-[26px] font-bold tracking-[-0.03em] leading-tight">
-          <span className="text-blue">{space.name}</span>에<br />초대받았어요
-        </h1>
-        <p className="text-[14px] text-ink-2 mt-2">회의 녹취, 결정, 안건이 여기에 쌓여요. 합류하면 바로 볼 수 있어요.</p>
-      </div>
-      <div className="fade-up mt-7" style={{ "--i": 1 } as React.CSSProperties}>
-        {user ? (
-          <form action={joinAction}>
-            <input type="hidden" name="token" value={token} />
-            <button className="btn btn-lg btn-primary w-full">{user.name}(으)로 합류하기</button>
-          </form>
+    <div className="flex min-h-dvh flex-col bg-bg px-5">
+      <header className="mx-auto flex h-16 w-full max-w-[440px] items-center">
+        <Wordmark />
+      </header>
+      <main className="mx-auto w-full max-w-[440px] flex-1 pb-16 pt-6 sm:pt-12">
+        {!preview || !preview.valid ? (
+          <Card>
+            <EmptyState heading="h1" face={false} title="쓸 수 없는 초대예요" body="기한이 지났거나 끊긴 링크예요. 초대한 사람에게 새 링크를 받아 주세요." action={<ButtonLink href="/" variant="secondary">처음으로</ButtonLink>} />
+          </Card>
         ) : (
-          <div className="space-y-2">
-            <Link href={`/signup?next=${encodeURIComponent(next)}`} className="btn btn-lg btn-primary w-full">
-              가입하고 합류하기
-            </Link>
-            <Link href={`/login?next=${encodeURIComponent(next)}`} className="btn btn-lg btn-secondary w-full">
-              이미 계정이 있어요
-            </Link>
-          </div>
+          <>
+            <MeetyFace size={56} className="mb-5" />
+            <p className="text-body text-ink-2">{preview.invitedBy} 님이 초대했어요</p>
+            <h1 className="mt-1 text-title-1 text-ink">{preview.teamName}</h1>
+            <p className="mt-2 text-caption text-ink-3">
+              {preview.role === "owner" ? "팀장" : "팀원"}으로 들어가요. {dateLabel(preview.expiresAt)}까지 쓸 수 있는 링크예요.
+            </p>
+            {me ? (
+              <JoinPanel token={token} myName={me.user.name} guests={preview.guestMembers} />
+            ) : (
+              <div className="mt-8 space-y-2">
+                <ButtonLink href={`/signup?next=${encodeURIComponent(here)}`} size="lg" block>
+                  가입하고 들어가기
+                </ButtonLink>
+                <ButtonLink href={`/login?next=${encodeURIComponent(here)}`} size="lg" variant="secondary" block>
+                  로그인하고 들어가기
+                </ButtonLink>
+              </div>
+            )}
+          </>
         )}
-      </div>
+      </main>
     </div>
   );
 }

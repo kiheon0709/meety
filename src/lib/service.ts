@@ -1,13 +1,14 @@
 // 서버 액션과 CLI 스크립트가 같이 쓰는 핵심 로직. React/Next 의존 없음.
 import { getDb, newId, now } from "./db";
 import { compactHead, getCommits, getHead, rebuildHead } from "./head";
-import { addUsage, answerQuestion, extractCommits, extractTopics, generateBriefing, interpretFix, interpretTell, verifyCommits, type AgentChange, type AgentCommit, type Usage } from "./agent";
+import { addUsage, answerQuestion, extractCommits, extractTopics, generateBriefing, interpretFix, interpretTell, verifyCommits, type AgentCommit, type Usage } from "./agent";
 import { parseTranscript, speakersOf } from "./transcript";
+import { digestText, liveHintsOff } from "./live/record";
+import { changeBuilder } from "./commit-rules";
 import { josa, logEvent } from "./events";
 import { APP_URL, postDiscordLater } from "./notify";
 import { setDiscordWebhook } from "./integrations/connections";
 import {
-  NODE_STATUSES,
   type Approval,
   type ApprovalMode,
   type Change,
@@ -15,7 +16,6 @@ import {
   type HeadNode,
   type LiveRecord,
   type Member,
-  type NodeFields,
   type Session,
   type Source,
   type Space,
@@ -316,6 +316,8 @@ export async function processSession(sessionId: string): Promise<ProcessResult> 
     const t = await extractTopics(allUtts);
     db.prepare(`UPDATE sessions SET topics_json = ? WHERE id = ?`).run(JSON.stringify({ topics: t.topics, one_line: t.one_line }), sessionId);
     let usage = t.usage;
+    // 단계별 비용 (11/10: 회의 끝 정리가 49초 회의에도 $0.15~0.24라 어디에 드는지 보려고). usage_json.stages
+    const stages: Record<string, number> = { topics: t.usage.cost_usd, extract: 0, verify: 0, briefing: 0 };
     logEvent({
       space_id: session.space_id,
       kind: "read",
@@ -330,6 +332,10 @@ export async function processSession(sessionId: string): Promise<ProcessResult> 
 
     // ②~④ 조각 단위로: 긴 녹취(150마디 초과)는 나눠서, 앞 조각을 저장·재생한 뒤 다음 조각이 그 HEAD를 본다.
     const chunks = splitUtterances(allUtts, 150);
+    // 미티와 한 회의면 회의 중 결과(합의 카드·짚은 어긋남과 그 HEAD id·상태 메모·요약)를 길잡이로 주고 Sonnet으로 정리한다 (live/record.ts).
+    // 11/10 회의 4개: 길잡이 없이 Sonnet이면 바뀐 길(supersede) 하나를 잃었는데, 짚은 어긋남의 HEAD id와 "바꾸기로 했으면 그 id로 supersede"를 주니 이었다.
+    // 정리 비용(브리핑 Sonnet 포함) $0.888 → $0.409. MEETY_LIVE_HINTS=0(옛 이름 GALPI_LIVE_HINTS)이면 예전처럼 Opus가 녹취만 읽는다
+    const liveHints = liveHintsOff() ? undefined : digestText(liveRecordOf(session)?.digest) || undefined;
     const idxToId = new Map<number, number>(sources.map((s) => [s.idx, s.id]));
     for (const [i, c] of comments.entries()) if (c.source_id) idxToId.set(utterances.length + 1 + i, c.source_id);
     const skipped: string[] = [];
@@ -345,13 +351,15 @@ export async function processSession(sessionId: string): Promise<ProcessResult> 
       const compact = compactHead(head);
       const related = compact.length > 60 ? compact.filter((n) => topicSet.has(n.topic.replace(/\s/g, "")) || n.status === "open" || n.type === "decision") : compact;
       setStage(sessionId, "extract", `주제 ${t.topics.slice(0, 4).join(" · ")}${t.topics.length > 4 ? " …" : ""} · 지난 맥락 ${related.length}개와 견주는 중${part}`);
-      const ex = await extractCommits({ head: related, utterances: chunk, sessionTitle: session.title, heldAt: session.held_at, commentsFrom });
+      const ex = await extractCommits({ head: related, utterances: chunk, sessionTitle: session.title, heldAt: session.held_at, commentsFrom, ...(liveHints ? { liveHints } : {}) });
       usage = addUsage(usage, ex.usage);
+      stages.extract += ex.usage.cost_usd;
 
       // ③ 자기검증 (Sonnet)
       setStage(sessionId, "verify", `업데이트 후보 ${ex.commits.length}개 검수 중${part}`);
       const v = await verifyCommits({ head: related, utterances: chunk, commits: ex.commits, heldAt: session.held_at });
       usage = addUsage(usage, v.usage);
+      stages.verify += v.usage.cost_usd;
       skipped.push(...v.dropped.map((d) => `검수에서 버림: ${d}`));
       promoteAgreed(v.commits, chunk);
 
@@ -376,11 +384,12 @@ export async function processSession(sessionId: string): Promise<ProcessResult> 
       const b = await refreshBriefing(session.space_id);
       const bu = b.usage_json ? (JSON.parse(b.usage_json) as Usage) : null;
       if (bu) usage = addUsage(usage, bu);
+      if (bu) stages.briefing += bu.cost_usd;
     } catch (e) {
       skipped.push(`브리핑 실패: ${e instanceof Error ? e.message : String(e)}`);
     }
 
-    db.prepare(`UPDATE sessions SET status = 'done', usage_json = ? WHERE id = ?`).run(JSON.stringify({ ...usage, skipped }), sessionId);
+    db.prepare(`UPDATE sessions SET status = 'done', usage_json = ? WHERE id = ?`).run(JSON.stringify({ ...usage, skipped, stages }), sessionId);
     setStage(sessionId, "done", `업데이트 ${saved}개 · 한 번 봐주세요 ${pending}개`);
     postDiscordLater(session.space_id, {
       title: `"${session.title}" 정리했어요 — 달라진 점 ${saved}개${pending ? ` · 한 번 봐주세요 ${pending}개` : ""}`,
@@ -491,59 +500,14 @@ export interface SavedCommit {
   changes: Change[];
 }
 
-// 에이전트 출력(AgentCommit[])을 검사해 commits 테이블에 넣는다. 파이프라인과 "갈피에게 말하기"가 같이 쓴다.
+// 에이전트 출력(AgentCommit[])을 검사해 commits 테이블에 넣는다. 파이프라인과 "미티에게 말하기"가 같이 쓴다.
 // - 근거 발화 없음 / HEAD에 없는 노드 / 허용 안 되는 상태 → 버리고 skipped에 이유
 // - 게이트(needs_review) 또는 낮은 확신 → 확인 대기 + 자동 확정 기한
 function makeCommitSaver(space: Space, head: HeadNode[], idxToId: Map<number, number>, skipped: string[]) {
   const db = getDb();
-  const headIds = new Map(head.map((n) => [n.id, n]));
-  let seqNode = space.next_node_seq;
-  const nextNodeId = () => `n${seqNode++}`;
-  const skip = (msg: string) => {
-    skipped.push(msg);
-    return null;
-  };
-  const toChange = (c: AgentChange): Change | null => {
-      const sourceIds = c.source_idxs.map((i) => idxToId.get(i)).filter((x): x is number => typeof x === "number");
-      if (!sourceIds.length) return skip(`출처 없음: ${c.op} ${c.node?.title ?? c.node_id ?? ""}`);
-      if (c.op === "add") {
-        if (!c.node) return skip(`add에 node 없음`);
-        return { op: "add", node_id: nextNodeId(), node: normalizeNode(c.node), source_ids: sourceIds, reason: c.reason };
-      }
-      const target = c.node_id ? headIds.get(c.node_id) : undefined;
-      if (!target) return skip(`${c.op}: HEAD에 없는 노드 ${c.node_id}`);
-      if (c.op === "update") {
-        if (!c.patch) return skip(`update에 patch 없음 (${c.node_id})`);
-        const after: Record<string, unknown> = {};
-        const before: Record<string, unknown> = {};
-        for (const k of ["title", "body", "topic", "owner", "status", "due", "reject_reason"] as const) {
-          const val = c.patch[k];
-          if (val === null || val === undefined) continue;
-          if (k === "status" && !NODE_STATUSES[target.type].includes(val)) {
-            skipped.push(`허용 안 되는 상태 ${target.type}:${val} (${c.node_id})`);
-            continue;
-          }
-          after[k] = val;
-          before[k] = (target as unknown as Record<string, unknown>)[k] ?? null;
-        }
-        if (!Object.keys(after).length) return skip(`update에 유효한 변경 없음 (${c.node_id})`);
-        return { op: "update", node_id: target.id, before, after, source_ids: sourceIds, reason: c.reason };
-      }
-      if (c.op === "supersede") {
-        if (!c.node) return skip(`supersede에 node 없음 (${c.node_id})`);
-        return { op: "supersede", node_id: target.id, new_node_id: nextNodeId(), node: normalizeNode(c.node), source_ids: sourceIds, reason: c.reason };
-      }
-      return { op: "withdraw", node_id: target.id, source_ids: sourceIds, reason: c.reason };
-    };
-
-  // 합의된(agreed) 결정을 대체·철회하거나, 상태·제목·내용을 바꾸는 변경인가
-  const touchesAgreed = (ch: Change): boolean => {
-    if (ch.op === "add") return false;
-    const target = headIds.get(ch.node_id);
-    if (!target || target.type !== "decision" || target.status !== "agreed") return false;
-    if (ch.op === "update") return ["status", "title", "body"].some((k) => k in ch.after);
-    return true;
-  };
+  // 바꾸는 규칙은 commit-rules.ts 한 곳 (Postgres 판 src/server/post-meeting.ts와 같이 씀)
+  const rules = changeBuilder(head, space.next_node_seq, idxToId, skipped);
+  const { toChange } = rules;
 
   const saveAll = (commits: AgentCommit[], sessionId: string, authorMemberId?: string) => {
     const savedCommits: SavedCommit[] = [];
@@ -553,21 +517,13 @@ function makeCommitSaver(space: Space, head: HeadNode[], idxToId: Map<number, nu
     db.transaction(() => {
       let seq = (db.prepare(`SELECT COALESCE(MAX(seq), 0) AS m FROM commits WHERE space_id = ?`).get(space.id) as { m: number }).m;
       for (const ac of commits) {
-        const changes = ac.changes.map(toChange).filter((x): x is Change => x !== null);
-        if (!changes.length) {
-          skipped.push(`빈 업데이트 버림: ${ac.message}`);
-          continue;
-        }
+        const built = rules.build(ac);
+        if (!built) continue;
+        const { changes, needsReview, reason } = built;
         seq += 1;
         saved += 1;
         changeCount += changes.length;
-        // 게이트 2조건 외에, 모델 스스로 확신이 낮다고 한 커밋도 한 번 봐달라고 한다.
-        const lowConf = typeof ac.confidence === "number" && ac.confidence < 0.6;
-        // 합의된 결정을 뒤집는 변경은 모델이 needs_review를 빼도 코드가 무조건 검토로 둔다 (S9 V3)
-        const overturns = changes.some(touchesAgreed);
-        const needsReview = !!ac.needs_review || lowConf || overturns;
         if (needsReview) pending += 1;
-        const reason = ac.needs_review ? ac.review_reason : overturns ? "같이 정한 결정을 바꾸는 변경이라 한 번 봐 주세요." : lowConf ? "녹취가 또렷하지 않아서 제가 맞게 읽었는지 확신이 없어요." : null;
         const cid = newId("c");
         db.prepare(
           `INSERT INTO commits (id, space_id, session_id, seq, message, status, needs_review, review_reason, reverted, changes_json, author_member_id, review_deadline, created_at)
@@ -575,7 +531,7 @@ function makeCommitSaver(space: Space, head: HeadNode[], idxToId: Map<number, nu
         ).run(cid, space.id, sessionId, seq, ac.message, needsReview ? "pending" : "applied", needsReview ? 1 : 0, reason, JSON.stringify(changes), authorMemberId ?? null, needsReview ? reviewDeadline(space) : null, now());
         savedCommits.push({ id: cid, message: ac.message, pending: needsReview, review_reason: reason, changes });
       }
-      db.prepare(`UPDATE spaces SET next_node_seq = ? WHERE id = ?`).run(seqNode, space.id);
+      db.prepare(`UPDATE spaces SET next_node_seq = ? WHERE id = ?`).run(rules.nodeSeq(), space.id);
     })();
     if (saved) markBriefingStale(space.id);
     return { savedCommits, pending, saved, changeCount };
@@ -585,7 +541,7 @@ function makeCommitSaver(space: Space, head: HeadNode[], idxToId: Map<number, nu
 
 // ---------- "고쳐주세요" ----------
 
-// 틀린 업데이트를 되돌리고, 같은 발화 + 팀원의 지적으로 갈피가 다시 정리한다.
+// 틀린 업데이트를 되돌리고, 같은 발화 + 팀원의 지적으로 미티가 다시 정리한다.
 export async function fixCommit(spaceId: string, member: Member, commitId: string, text: string): Promise<TellResult> {
   const space = getSpace(spaceId);
   if (!space) throw new Error("스페이스 없음");
@@ -624,7 +580,7 @@ export async function fixCommit(spaceId: string, member: Member, commitId: strin
   return { ok: true, understood: r.understood, message: first.message, commit_id: first.id, pending: first.pending, skipped, cost_usd: r.usage.cost_usd };
 }
 
-// ---------- "갈피에게 물어보기" ----------
+// ---------- "미티에게 물어보기" ----------
 
 export interface AskResult {
   answer: string;
@@ -679,7 +635,7 @@ export async function askGalpi(spaceId: string, question: string): Promise<AskRe
   return { answer: r.answer, confident: r.confident, refs, cost_usd: r.usage.cost_usd };
 }
 
-// ---------- "갈피에게 말하기" ----------
+// ---------- "미티에게 말하기" ----------
 
 export interface TellResult {
   ok: boolean;
@@ -691,7 +647,7 @@ export interface TellResult {
   cost_usd: number;
 }
 
-// 팀원의 한 줄을 갈피가 읽어 업데이트로 바꾼다. 출처는 그 한 줄(회의 밖 논의 발화).
+// 팀원의 한 줄을 미티가 읽어 업데이트로 바꾼다. 출처는 그 한 줄(회의 밖 논의 발화).
 export async function tellGalpi(spaceId: string, member: Member, text: string, focusNodeId?: string | null): Promise<TellResult> {
   const space = getSpace(spaceId);
   if (!space) throw new Error("스페이스 없음");
@@ -727,13 +683,7 @@ export async function tellGalpi(spaceId: string, member: Member, text: string, f
   return { ok: true, understood: r.understood, message: first.message, commit_id: first.id, pending: first.pending, skipped, cost_usd: r.usage.cost_usd };
 }
 
-function normalizeNode(n: NodeFields): NodeFields {
-  const allowed = NODE_STATUSES[n.type];
-  const due = n.type === "action" && n.due && /^\d{4}-\d{2}-\d{2}$/.test(n.due) ? n.due : null;
-  return { ...n, status: allowed.includes(n.status) ? n.status : allowed[0], owner: n.owner || null, due };
-}
-
-// 저장 단계가 끝난 뒤 갈피가 한 일을 피드에 남긴다: 반영 / 물어봄 / 버림 / 새 할 일.
+// 저장 단계가 끝난 뒤 미티가 한 일을 피드에 남긴다: 반영 / 물어봄 / 버림 / 새 할 일.
 function logSaveEvents(spaceId: string, sessionId: string, saved: { id: string; message: string; pending: boolean; review_reason: string | null; changes: Change[] }[], skipped: string[]) {
   const members = listMembers(spaceId);
   const everyone = members.map((m) => m.id);
@@ -909,7 +859,7 @@ export function remindDueActions(spaceId: string): number {
   return n;
 }
 
-// "이의 없으면 확정": 기한이 지났고 반대가 하나도 없는 확인 대기 업데이트를 갈피가 확정한다.
+// "이의 없으면 확정": 기한이 지났고 반대가 하나도 없는 확인 대기 업데이트를 미티가 확정한다.
 // 기한이 없던 옛 업데이트에는 지금부터 기한을 매긴다(바로 확정하지 않음). 페이지 진입마다 불러도 싸다.
 export function settleDueCommits(spaceId: string): number {
   const db = getDb();
@@ -1022,7 +972,7 @@ export function countComments(spaceId: string): Map<string, number> {
   return new Map(rows.map((r) => [r.node_id, r.n]));
 }
 
-// 갈피가 아직 안 읽은 댓글 (다음 회의 정리 때 발화로 같이 들어간다)
+// 미티가 아직 안 읽은 댓글 (다음 회의 정리 때 발화로 같이 들어간다)
 export function listUnconsumedComments(spaceId: string): (Comment & { speaker: string; node_title: string })[] {
   return getDb()
     .prepare(
@@ -1055,7 +1005,7 @@ export interface Briefing {
   head_commit_id: string | null;
   content: string;
   usage_json: string | null;
-  stale: number; // 1이면 맥락이 바뀐 뒤라 갈피가 다시 쓰는 중
+  stale: number; // 1이면 맥락이 바뀐 뒤라 미티가 다시 쓰는 중
   created_at: string;
 }
 
@@ -1067,7 +1017,7 @@ export function hasContext(spaceId: string): boolean {
   return !!getDb().prepare(`SELECT 1 FROM commits WHERE space_id = ? AND status IN ('applied','pending') AND reverted = 0 LIMIT 1`).get(spaceId);
 }
 
-// 맥락이 바뀌면 브리핑을 지우지 않고 "낡음"으로 표시한 뒤, 잠시 후 갈피가 다시 쓴다 (연속 변경은 한 번으로 묶임).
+// 맥락이 바뀌면 브리핑을 지우지 않고 "낡음"으로 표시한 뒤, 잠시 후 미티가 다시 쓴다 (연속 변경은 한 번으로 묶임).
 declare global {
   var __galpiBriefTimers: Map<string, ReturnType<typeof setTimeout>> | undefined;
   var __galpiBriefRunning: Set<string> | undefined;

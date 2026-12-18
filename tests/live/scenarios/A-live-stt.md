@@ -9,6 +9,7 @@ S7 실행에선 "녹음은 그냥 붙여넣기만…"에 손들기가 안 나왔
 - title: 회의 4 — 대회 준비
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: conflict
 - agenda:
   1. 시연 영상 구성 — expected: ["장면 순서 확정"]
   2. 디스코드 연동 범위 — expected: ["이번에 만들 범위 결정"]

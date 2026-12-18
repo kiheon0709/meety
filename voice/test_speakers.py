@@ -59,3 +59,60 @@ class BargeVerdict(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TempSpeakers(unittest.TestCase):
+    """등록 안 한 목소리를 회의 안에서 묶는다 (TempVoices, 11/10)"""
+
+    def setUp(self):
+        self.tv = speakers.TempVoices(0.4)
+        self.a = unit(1, 0.1, 0)
+        self.b = unit(0, 1, 0.1)
+
+    def test_same_voice_same_label_new_voice_new_label(self):
+        self.assertEqual(self.tv.assign(self.a, 3), "화자 1")
+        self.assertEqual(self.tv.assign(unit(1, 0.2, 0.05), 3), "화자 1")
+        self.assertEqual(self.tv.assign(self.b, 3), "화자 2")
+        self.assertEqual(self.tv.assign(unit(0.1, 1, 0), 3), "화자 2")
+        self.assertEqual(self.tv.assign(self.a, 3), "화자 1")
+
+    def test_short_voice_joins_but_never_starts_a_label(self):
+        self.assertIsNone(self.tv.assign(self.a, 1.2))  # 첫 말이 짧으면 화자 없음
+        self.assertEqual(self.tv.assign(self.a, 3), "화자 1")
+        self.assertEqual(self.tv.assign(self.a, 1.2), "화자 1")  # 닮은 묶음엔 짧아도 들어간다
+        self.assertIsNone(self.tv.assign(self.b, 1.2))  # 안 닮은 짧은 말은 새 화자를 안 만든다
+        self.assertEqual(len(self.tv.labels), 1)
+
+    def test_enrolling_later_names_the_label(self):
+        self.tv.assign(self.a, 3)
+        self.tv.assign(self.b, 3)
+        self.assertEqual(self.tv.claim("지호", unit(0.05, 1, 0.1)), "화자 2")
+        self.assertEqual(self.tv.assign(self.b, 3), "지호")
+        self.assertIsNone(self.tv.claim("민수", unit(0, 0, 1)))  # 닮은 묶음이 없으면 이을 것도 없다
+
+    def test_identify_v_gives_vector_without_enrolled_voices(self):
+        reg = Registry(None)
+        with mock.patch.object(speakers, "embed", return_value=self.a):
+            who, score, v = reg.identify_v(np.zeros(32000, np.float32))
+        self.assertIsNone(who)
+        self.assertIsNone(score)
+        self.assertTrue(np.allclose(v, self.a))
+
+
+class TempRename(unittest.TestCase):
+    def test_rename_label_from_screen(self):
+        tv = speakers.TempVoices(0.4)
+        a = unit(1, 0.1, 0)
+        tv.assign(a, 3)
+        self.assertTrue(tv.rename("화자 1", "준영"))
+        self.assertEqual(tv.assign(a, 3), "준영")  # 뒤 마디는 이름으로
+        self.assertFalse(tv.rename("화자 9", "지호"))  # 없는 임시 이름
+
+    def test_long_voice_needs_more_to_join(self):
+        tv = speakers.TempVoices(0.4)
+        tv.assign(unit(1, 0, 0), 6)
+        far = unit(1, 2.2, 0)  # 첫 묶음과 0.41: 긴 말(5초 넘음)이면 새 사람 (c3 멘토 첫 마디), 짧은 말이면 같은 사람
+        self.assertEqual(tv.assign(far, 6), "화자 2")
+        tv2 = speakers.TempVoices(0.4)
+        tv2.assign(unit(1, 0, 0), 6)
+        self.assertEqual(tv2.assign(far, 3), "화자 1")

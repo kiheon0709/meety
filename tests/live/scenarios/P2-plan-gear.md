@@ -7,6 +7,7 @@
 - title: 회의 6 — 시연 준비
 - participants: 기헌, 준영, 태은, 지호
 - intensity: high
+- roles: conflict
 - agenda:
   1. 시연 장비 — expected: ["장비 확인"]
   2. 발표 — expected: ["첫 장"]

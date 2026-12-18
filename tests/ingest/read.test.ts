@@ -50,7 +50,6 @@ describe("zip (노션 내보내기)", () => {
   });
 });
 
-// 시험용 PDF는 공개 저장소에 없어서, 파일이 있을 때만 돈다
 describe.skipIf(!hasPdftotext || !fs.existsSync("docs/멘토링-사전자료-2026-10-25.pdf"))("pdf", () => {
   it("쪽마다 조각을 만든다", () => {
     const d = readDoc("docs/멘토링-사전자료-2026-10-25.pdf");

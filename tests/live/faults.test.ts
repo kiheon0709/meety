@@ -78,7 +78,7 @@ beforeEach(() => {
   for (const k of Object.keys(plan)) delete plan[k];
   calls.length = 0;
   costPerCall = 0;
-  Object.assign(TIMING, saved, { pauseMs: 40, pauseMaxMs: 200, cooldownMs: 0, });
+  Object.assign(TIMING, saved, { pauseMs: 40, pauseMaxMs: 200, cooldownMs: 0, decide: false }); // 실패 세기는 watch 호출로 본다 (decide 실패는 decide 시험에서)
 });
 
 async function meeting(intensity: Intensity = "high") {
@@ -114,7 +114,7 @@ describe("회의가 죽지 않고 버티기", () => {
   it("한 번 실패하면 degraded, 다음에 되면 ok로 돌아온다", async () => {
     const { say, statuses } = await meeting();
     plan.watch = [http(500)];
-    await say("안녕하세요.");
+    await say("안녕하세요, 다들 모였네요.");
     await say("오늘 안건이요.");
     expect(statuses()).toEqual(["degraded:overloaded", "ok"]);
   });
@@ -122,7 +122,7 @@ describe("회의가 죽지 않고 버티기", () => {
   it("연속 3번 실패하면 잠깐 쉬고(paused), 쉬는 동안엔 판단을 건너뛰고, 지나면 다시 한다", async () => {
     const { m, say, statuses } = await meeting();
     plan.watch = [new Anthropic.APIConnectionTimeoutError(), new Anthropic.APIConnectionTimeoutError(), new Anthropic.APIConnectionTimeoutError()];
-    for (const t of ["하나", "둘", "셋"]) await say(t);
+    for (const t of ["첫 번째 얘기예요", "두 번째 얘기예요", "세 번째 얘기예요"]) await say(t); // 다섯 자 넘게 (짧은 조각은 판단을 안 부른다)
     expect(statuses()).toEqual(["degraded:timeout", "paused:timeout"]);
     const before = calls.filter((c) => c === "watch").length;
     await say("쉬는 중에 한 말");
@@ -137,7 +137,7 @@ describe("회의가 죽지 않고 버티기", () => {
   it("쉬는 중에도 '끼어들지 마'와 회의 끝 말은 모델 없이 된다", async () => {
     const { m, say } = await meeting();
     plan.watch = [http(529), http(529), http(529)];
-    for (const t of ["하나", "둘", "셋"]) await say(t);
+    for (const t of ["첫 번째 얘기예요", "두 번째 얘기예요", "세 번째 얘기예요"]) await say(t); // 다섯 자 넘게 (짧은 조각은 판단을 안 부른다)
     expect(m.health.state).toBe("paused");
     await say("미티야 끼어들지 마");
     expect(m.intensity).toBe("low");
@@ -149,7 +149,7 @@ describe("회의가 죽지 않고 버티기", () => {
   it("속도 제한(429)은 한 번에 쉬고, 서버가 알려 준 시간만큼", async () => {
     const { evs, say, statuses } = await meeting();
     plan.watch = [http(429, { "retry-after": "0.05" })];
-    await say("안녕하세요.");
+    await say("안녕하세요, 다들 모였네요.");
     expect(statuses()).toEqual(["paused:rate_limit"]);
     expect(evs.find((e) => e.type === "status")).toMatchObject({ untilMs: 50 });
   });
@@ -159,14 +159,14 @@ describe("회의가 죽지 않고 버티기", () => {
     TIMING.pauseMaxMs = 3000;
     const { m, evs, say } = await meeting();
     plan.watch = Array.from({ length: 3 }, () => http(500));
-    for (const t of ["하나", "둘", "셋"]) await say(t);
+    for (const t of ["첫 번째 얘기예요", "두 번째 얘기예요", "세 번째 얘기예요"]) await say(t); // 다섯 자 넘게 (짧은 조각은 판단을 안 부른다)
     expect(evs.filter((e) => e.type === "status").at(-1)).toMatchObject({ state: "paused", untilMs: 1000 });
     m.health.pausedUntil = 0; // 쉬는 시간이 지났다고 치고
     plan.watch = [http(500), http(500)];
-    await say("넷"); // 네 번째 실패 → 2^1 × 1000 = 2000
+    await say("네 번째 얘기예요"); // 네 번째 실패 → 2^1 × 1000 = 2000
     expect(m.health.pausedUntil - Date.now()).toBeGreaterThan(1500);
     m.health.pausedUntil = 0;
-    await say("다섯"); // 다섯 번째 실패 → 2^2 × 1000 = 4000 → 상한 3000
+    await say("다섯 번째 얘기예요"); // 다섯 번째 실패 → 2^2 × 1000 = 4000 → 상한 3000
     expect(m.health.pausedUntil - Date.now()).toBeLessThanOrEqual(3000);
     expect(m.health.pausedUntil - Date.now()).toBeGreaterThan(2000);
   });
@@ -174,7 +174,7 @@ describe("회의가 죽지 않고 버티기", () => {
   it("인증 실패(401)면 이번 회의는 판단을 끄고(down) 기록만 한다", async () => {
     const { m, say, statuses } = await meeting();
     plan.watch = [http(401)];
-    await say("안녕하세요.");
+    await say("안녕하세요, 다들 모였네요.");
     expect(statuses()).toEqual(["down:auth"]);
     const n = calls.length;
     await say("디스코드 봇으로 입구를 하죠.");
@@ -223,7 +223,7 @@ describe("회의가 죽지 않고 버티기", () => {
   it("판단을 쉬는 중(연속 실패)이어도 부름은 한 번 해 본다 — 바로 사과하지 않는다 (11/2 실제 녹음 s5-t3: 두 번 다 바로 사과)", async () => {
     const { m, say, statuses } = await meeting();
     plan.watch = [new Anthropic.APIConnectionTimeoutError(), new Anthropic.APIConnectionTimeoutError(), new Anthropic.APIConnectionTimeoutError()];
-    for (const t of ["하나", "둘", "셋"]) await say(t);
+    for (const t of ["첫 번째 얘기예요", "두 번째 얘기예요", "세 번째 얘기예요"]) await say(t); // 다섯 자 넘게 (짧은 조각은 판단을 안 부른다)
     expect(statuses().at(-1)).toBe("paused:timeout");
     await say("미티야 입구 뭐였지?");
     expect(calls).toContain("answer");
@@ -253,7 +253,7 @@ describe("회의가 죽지 않고 버티기", () => {
 
   it("끝 체크리스트가 실패해도 녹취는 정리로 넘어간다", async () => {
     const { m, say } = await meeting();
-    await say("안녕하세요.");
+    await say("안녕하세요, 다들 모였네요.");
     plan.checklist = [new Anthropic.APIConnectionTimeoutError()];
     const res = await endMeeting(m);
     expect(res.items?.[0]).toMatchObject({ status: "open", note: "확인하지 못했어요" });
